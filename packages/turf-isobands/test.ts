@@ -8,7 +8,8 @@ import { envelope } from "@turf/envelope";
 import { pointGrid } from "@turf/point-grid";
 import { truncate } from "@turf/truncate";
 import { getCoords } from "@turf/invariant";
-import { lineString } from "@turf/helpers";
+import { featureCollection, lineString, point } from "@turf/helpers";
+import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import { randomPolygon } from "@turf/random";
 import { matrixToGrid } from "./lib/matrix-to-grid.js";
 import { isobands } from "./index.js";
@@ -60,6 +61,32 @@ test("isobands", (t) => {
     );
   });
 
+  t.end();
+});
+
+test("isobands - a hole in a band spanning grid row 90", (t) => {
+  const grid = featureCollection<Point>([]);
+  for (let y = 0; y <= 94; y++) {
+    for (let x = 0; x <= 8; x++) {
+      const inShell = x >= 1 && x <= 7 && y >= 87 && y <= 93;
+      const inHole = x === 4 && y === 88;
+      grid.features.push(
+        point([x / 10, y / 10], { elevation: inShell && !inHole ? 1 : 0 })
+      );
+    }
+  }
+
+  const band = isobands(grid, [0.5, 1.5]).features[0];
+  t.deepEqual(
+    band.geometry.coordinates.map((polygon) => polygon.length),
+    [2],
+    "one polygon with one hole"
+  );
+  t.ok(booleanPointInPolygon([0.2, 9], band), "the shell is in the band");
+  t.notOk(
+    booleanPointInPolygon([0.4, 8.8], band),
+    "the hole is outside the band"
+  );
   t.end();
 });
 
