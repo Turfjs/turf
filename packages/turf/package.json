@@ -65,10 +65,10 @@
   },
   "devDependencies": {
     "@types/tape": "catalog:",
-    "camelcase": "^9.0.0",
+    "camelcase": "^10.0.0",
     "documentation": "^14.0.3",
-    "esbuild": "^0.28.1",
-    "glob": "^13.0.6",
+    "esbuild": "^0.28.2",
+    "glob": "^15.0.0",
     "tape": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:"
