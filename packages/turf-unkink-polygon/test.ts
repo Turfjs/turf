@@ -6,7 +6,7 @@ import test from "tape";
 import { loadJsonFileSync } from "load-json-file";
 import { writeJsonFileSync } from "write-json-file";
 import { featureEach } from "@turf/meta";
-import { featureCollection } from "@turf/helpers";
+import { featureCollection, polygon } from "@turf/helpers";
 import { kinks } from "@turf/kinks";
 import { unkinkPolygon } from "./index.js";
 
@@ -39,6 +39,35 @@ test("unkink-polygon", (t) => {
 
     const expected = loadJsonFileSync(directories.out + filename);
     t.deepEquals(unkinked, expected, path.parse(filename).name);
+  }
+  t.end();
+});
+
+test("unkink-polygon preserves interior rings of a simple polygon", (t) => {
+  const shell = [
+    [0, 0],
+    [20, 0],
+    [20, 20],
+    [0, 20],
+    [0, 0],
+  ];
+  const hole = [
+    [2, 2],
+    [2, 6],
+    [6, 6],
+    [6, 2],
+    [2, 2],
+  ];
+  const otherHole = [
+    [12, 12],
+    [12, 16],
+    [16, 16],
+    [16, 12],
+    [12, 12],
+  ];
+  for (const innerRing of [hole, hole.slice().reverse()]) {
+    const feature = polygon([shell, innerRing, otherHole], { name: "parcel" });
+    t.deepEqual(unkinkPolygon(feature).features, [feature]);
   }
   t.end();
 });
