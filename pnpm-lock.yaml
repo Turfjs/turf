@@ -374,6 +374,9 @@ importers:
       '@turf/nearest-point-to-line':
         specifier: workspace:*
         version: link:../turf-nearest-point-to-line
+      '@turf/orthogonalize':
+        specifier: workspace:*
+        version: link:../turf-orthogonalize
       '@turf/planepoint':
         specifier: workspace:*
         version: link:../turf-planepoint
@@ -4440,6 +4443,64 @@ importers:
       '@types/object-assign':
         specifier: ^4.0.33
         version: 4.0.33
+      '@types/tape':
+        specifier: 'catalog:'
+        version: 5.8.1
+      benchmark:
+        specifier: 'catalog:'
+        version: 2.1.4
+      load-json-file:
+        specifier: ^7.0.1
+        version: 7.0.1
+      tape:
+        specifier: 'catalog:'
+        version: 5.10.2
+      tsup:
+        specifier: 'catalog:'
+        version: 8.5.1(postcss@8.5.16)(tsx@4.22.4)(typescript@5.9.3)(yaml@2.9.0)
+      tsx:
+        specifier: 'catalog:'
+        version: 4.22.4
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      write-json-file:
+        specifier: ^6.0.0
+        version: 6.0.0
+
+  packages/turf-orthogonalize:
+    dependencies:
+      '@turf/bbox':
+        specifier: workspace:*
+        version: link:../turf-bbox
+      '@turf/boolean-point-in-polygon':
+        specifier: workspace:*
+        version: link:../turf-boolean-point-in-polygon
+      '@turf/clone':
+        specifier: workspace:*
+        version: link:../turf-clone
+      '@turf/helpers':
+        specifier: workspace:*
+        version: link:../turf-helpers
+      '@turf/meta':
+        specifier: workspace:*
+        version: link:../turf-meta
+      '@types/geojson':
+        specifier: 'catalog:'
+        version: 7946.0.14
+      tslib:
+        specifier: 'catalog:'
+        version: 2.8.1
+    devDependencies:
+      '@turf/projection':
+        specifier: workspace:*
+        version: link:../turf-projection
+      '@turf/truncate':
+        specifier: workspace:*
+        version: link:../turf-truncate
+      '@types/benchmark':
+        specifier: 'catalog:'
+        version: 2.1.5
       '@types/tape':
         specifier: 'catalog:'
         version: 5.8.1
