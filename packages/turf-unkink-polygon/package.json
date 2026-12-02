@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Takes a kinked polygon and returns a feature collection of polygons that have no kinks.",
   "author": "Turf Authors",
+  "contributors": [
+    "Yucheng Du <@yucheng-du>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
