@@ -5,7 +5,8 @@
   "author": "Turf Authors",
   "contributors": [
     "Stefano Borghi <@stebogit>",
-    "Matt Fedderly <@mfedderly>"
+    "Matt Fedderly <@mfedderly>",
+    "Grivn <@Grivn>"
   ],
   "license": "MIT",
   "bugs": {
@@ -64,7 +65,6 @@
     "write-json-file": "catalog:"
   },
   "dependencies": {
-    "@turf/area": "workspace:*",
     "@turf/bbox": "workspace:*",
     "@turf/boolean-point-in-polygon": "workspace:*",
     "@turf/explode": "workspace:*",

@@ -2,9 +2,6 @@
   "extends": "../../tsconfig.shared.json",
   "references": [
     {
-      "path": "../turf-area"
-    },
-    {
       "path": "../turf-bbox"
     },
     {

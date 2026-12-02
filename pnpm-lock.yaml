@@ -3123,9 +3123,6 @@ importers:
 
   packages/turf-isobands:
     dependencies:
-      '@turf/area':
-        specifier: workspace:*
-        version: link:../turf-area
       '@turf/bbox':
         specifier: workspace:*
         version: link:../turf-bbox
