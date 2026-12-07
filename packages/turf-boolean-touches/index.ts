@@ -317,10 +317,16 @@ function orientation(a: Position, b: Position, c: Position): number {
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 }
 
+// Coordinates are taken relative to the first vertex. Far from the origin,
+// the products of absolute coordinates are so large that a small ring's area
+// cancels out to zero or the wrong sign.
 function signedArea(ring: Position[]): number {
+  const [x0, y0] = ring[0];
   let area = 0;
   for (let i = 0; i < ring.length - 1; i++) {
-    area += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    area +=
+      (ring[i][0] - x0) * (ring[i + 1][1] - y0) -
+      (ring[i + 1][0] - x0) * (ring[i][1] - y0);
   }
   return area / 2;
 }
