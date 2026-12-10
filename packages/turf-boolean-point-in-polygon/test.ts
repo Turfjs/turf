@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import test from "tape";
+import { BBox, MultiPolygon, Position } from "geojson";
 import { multiPolygon, point } from "@turf/helpers";
 import { polygon } from "@turf/helpers";
 import { booleanPointInPolygon } from "./index.js";
@@ -237,5 +238,71 @@ test("boolean-point-in-polygon -- issue #15", (t) => {
   ]);
 
   t.true(booleanPointInPolygon(pt1, poly));
+  t.end();
+});
+
+// https://github.com/Turfjs/turf/issues/3216
+test("boolean-point-in-polygon -- bbox crossing the antimeridian", (t) => {
+  const coordinates: Position[][][] = [
+    [
+      [
+        [170, -10],
+        [180, -10],
+        [180, 10],
+        [170, 10],
+        [170, -10],
+      ],
+    ],
+    [
+      [
+        [-180, -10],
+        [-170, -10],
+        [-170, 10],
+        [-180, 10],
+        [-180, -10],
+      ],
+    ],
+  ];
+  // west > east, see RFC 7946 section 5.2
+  const bbox: BBox = [170, -10, -170, 10];
+  const shapes = {
+    "no bbox": multiPolygon(coordinates),
+    "Feature bbox": multiPolygon(coordinates, {}, { bbox }),
+    "geometry bbox": {
+      type: "MultiPolygon",
+      coordinates,
+      bbox,
+    } as MultiPolygon,
+  };
+
+  const points: [Position, boolean, string][] = [
+    [[175, 0], true, "inside, east of the antimeridian"],
+    [[-175, 0], true, "inside, west of the antimeridian"],
+    [[180, 0], true, "on the antimeridian at 180"],
+    [[-180, 0], true, "on the antimeridian at -180"],
+    [[170, 0], true, "on the west edge"],
+    [[-170, 0], true, "on the east edge"],
+    [[175, 10], true, "on the north edge"],
+    [[0, 0], false, "outside, between east and west"],
+    [[165, 0], false, "outside, west of the bbox"],
+    [[-165, 0], false, "outside, east of the bbox"],
+    [[175, 20], false, "outside, north of the bbox"],
+    [[-175, -20], false, "outside, south of the bbox"],
+  ];
+
+  for (const [name, shape] of Object.entries(shapes)) {
+    for (const [coords, expected, description] of points) {
+      t.equal(
+        booleanPointInPolygon(point(coords), shape),
+        expected,
+        `${name}: ${description}`
+      );
+    }
+    t.true(
+      booleanPointInPolygon(point([175, 0]), shape, { ignoreBoundary: true }),
+      `${name}: inside with ignoreBoundary`
+    );
+  }
+
   t.end();
 });

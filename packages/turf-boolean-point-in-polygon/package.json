@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Checks if a point is inside an area, like a city boundary.",
   "author": "Turf Authors",
+  "contributors": [
+    "Tiranex <@Tiranex>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
