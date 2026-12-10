@@ -90,9 +90,14 @@ function booleanPointInPolygon<
  * @returns {boolean} true/false if point is inside BBox
  */
 function inBBox(pt: number[], bbox: BBox) {
-  return (
-    bbox[0] <= pt[0] && bbox[1] <= pt[1] && bbox[2] >= pt[0] && bbox[3] >= pt[1]
-  );
+  if (!(bbox[1] <= pt[1] && bbox[3] >= pt[1])) {
+    return false;
+  }
+  // A bbox that crosses the antimeridian has west > east (RFC 7946, section 5.2)
+  if (bbox[0] > bbox[2]) {
+    return bbox[0] <= pt[0] || bbox[2] >= pt[0];
+  }
+  return bbox[0] <= pt[0] && bbox[2] >= pt[0];
 }
 
 export { booleanPointInPolygon };
