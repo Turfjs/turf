@@ -89,6 +89,29 @@ test("turf-line-offset - A closed line can start at any corner", (t) => {
   t.end();
 });
 
+test("turf-line-offset - Joins on an open line with a short segment", (t) => {
+  // The first join reaches the end of the shifted vertical segment.
+  // The second join still needs its direction. The open ends stay free.
+  const line = lineString([
+    [-4, 0],
+    [0, 0],
+    [0, 1],
+    [4, 1],
+  ]);
+  const offset = lineOffset(line, -1, { units: "degrees" });
+  t.deepEqual(
+    offset.geometry.coordinates,
+    [
+      [-4, 1],
+      [-1, 1],
+      [-1, 2],
+      [4, 2],
+    ],
+    "both joins use the vertical segment"
+  );
+  t.end();
+});
+
 test("turf-line-offset - Throws Errors", (t) => {
   const line = lineString([
     [10, 10],
