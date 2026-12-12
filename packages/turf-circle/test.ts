@@ -44,6 +44,17 @@ test("turf-circle", (t) => {
   t.end();
 });
 
+test("turf-circle -- closing position can be mutated independently", (t) => {
+  const polygon = circle([-8.737, 42.228, 100], 1, { steps: 4 });
+  const ring = polygon.geometry.coordinates[0];
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+
+  t.deepEqual(last, first, "the ring closes at the same position");
+  t.notEqual(last, first, "the closing position is a separate array");
+  t.end();
+});
+
 test("turf-circle -- validate geojson", (t) => {
   const C = circle([0, 0], 100);
   try {

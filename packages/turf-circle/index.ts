@@ -47,7 +47,8 @@ function circle<P extends GeoJsonProperties = GeoJsonProperties>(
         .coordinates
     );
   }
-  coordinates.push(coordinates[0]);
+  // In-place transforms must not update the first position twice.
+  if (coordinates.length) coordinates.push(coordinates[0].slice());
 
   return polygon([coordinates], properties);
 }
