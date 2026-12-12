@@ -76,41 +76,29 @@ function lineOffsetFeature(
   distance: number,
   units: Units
 ) {
-  var segments: [[number, number], [number, number]][] = [];
-  var offsetDegrees = lengthToDegrees(distance, units);
-  var coords = getCoords(line);
-  var finalCoords: [number, number][] = [];
-  coords.forEach(function (currentCoords, index) {
-    if (index !== coords.length - 1) {
-      var segment = processSegment(
-        currentCoords,
-        coords[index + 1],
-        offsetDegrees
-      );
-      segments.push(segment);
-      if (index > 0) {
-        var seg2Coords = segments[index - 1];
-        var intersects = intersection(segment, seg2Coords);
+  const offsetDegrees = lengthToDegrees(distance, units);
+  const coords = getCoords(line);
+  const last = coords.length - 1;
+  const closed =
+    last >= 3 &&
+    coords[0][0] === coords[last][0] &&
+    coords[0][1] === coords[last][1];
+  const finalCoords: [number, number][] = [];
 
-        // Handling for line segments that aren't straight
-        if (intersects !== false) {
-          seg2Coords[1] = intersects;
-          segment[0] = intersects;
-        }
-
-        finalCoords.push(seg2Coords[0]);
-        if (index === coords.length - 2) {
-          finalCoords.push(segment[0]);
-          finalCoords.push(segment[1]);
-        }
-      }
-      // Handling for lines that only have 1 segment
-      if (coords.length === 2) {
-        finalCoords.push(segment[0]);
-        finalCoords.push(segment[1]);
-      }
-    }
-  });
+  // On a closed line the first corner also has an incoming segment.
+  let previous = closed
+    ? processSegment(coords[last - 1], coords[last], offsetDegrees)
+    : undefined;
+  for (let i = 0; i < last; i++) {
+    const segment = processSegment(coords[i], coords[i + 1], offsetDegrees);
+    // Trimming a segment in place can collapse it before the next join.
+    const join = previous && intersection(segment, previous);
+    finalCoords.push(join || segment[0]);
+    previous = segment;
+  }
+  if (previous) {
+    finalCoords.push(closed ? [...finalCoords[0]] : previous[1]);
+  }
   return lineString(
     finalCoords,
     line.type === "Feature" ? line.properties : {}

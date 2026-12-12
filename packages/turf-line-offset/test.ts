@@ -49,6 +49,46 @@ test("turf-line-offset", (t) => {
   t.end();
 });
 
+test("turf-line-offset - A closed line can start at any corner", (t) => {
+  // The short edge is exactly as long as the offset. Both ends must be
+  // joined using the original segment, even when one join reaches its end.
+  const corners = [
+    [0, 0],
+    [1, 0],
+    [1, 4],
+    [-4, 4],
+    [-4, -3],
+    [0, -3],
+  ];
+  const inset = [
+    [-1, 1],
+    [0, 1],
+    [0, 3],
+    [-3, 3],
+    [-3, -2],
+    [-1, -2],
+  ];
+  for (let i = 0; i < corners.length; i++) {
+    const ring = [...corners.slice(i), ...corners.slice(0, i + 1)];
+    const expected = [...inset.slice(i), ...inset.slice(0, i + 1)];
+    t.deepEqual(
+      lineOffset(lineString(ring), -1, { units: "degrees" }).geometry
+        .coordinates,
+      expected,
+      `starting at corner ${i}`
+    );
+    const reversed = lineOffset(lineString(ring.slice().reverse()), 1, {
+      units: "degrees",
+    });
+    t.deepEqual(
+      reversed.geometry.coordinates,
+      expected.slice().reverse(),
+      `reverse ${i}`
+    );
+  }
+  t.end();
+});
+
 test("turf-line-offset - Throws Errors", (t) => {
   const line = lineString([
     [10, 10],
