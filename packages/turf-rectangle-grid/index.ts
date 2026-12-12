@@ -63,8 +63,8 @@ function rectangleGrid<P extends GeoJsonProperties = GeoJsonProperties>(
   const bboxHeight = north - south;
   const cellHeightDeg = convertLength(cellHeight, options.units, "degrees");
 
-  const columns = Math.floor(Math.abs(bboxWidth) / cellWidthDeg);
-  const rows = Math.floor(Math.abs(bboxHeight) / cellHeightDeg);
+  const columns = countCells(Math.abs(bboxWidth), cellWidthDeg);
+  const rows = countCells(Math.abs(bboxHeight), cellHeightDeg);
 
   // if the grid does not fill the bbox perfectly, center it.
   const deltaX = (bboxWidth - columns * cellWidthDeg) / 2;
@@ -103,4 +103,18 @@ function rectangleGrid<P extends GeoJsonProperties = GeoJsonProperties>(
 }
 
 export { rectangleGrid };
+
+/**
+ * The number of whole cells of `size` that fit in `length`. Flooring the quotient alone loses a
+ * cell when the length is an exact multiple of the size, because `0.3 / 0.1` is
+ * `2.9999999999999996`; a quotient within rounding error of a whole number counts as that number.
+ */
+function countCells(length: number, size: number): number {
+  const fits = length / size;
+  const nearest = Math.round(fits);
+  return Math.abs(fits - nearest) <= nearest * 1e-12
+    ? nearest
+    : Math.floor(fits);
+}
+
 export default rectangleGrid;
