@@ -2,8 +2,8 @@ import { Feature, Geometry, MultiPoint } from "geojson";
 import { segmentEach } from "@turf/meta";
 import { getGeom } from "@turf/invariant";
 import { lineOverlap } from "@turf/line-overlap";
-import { lineIntersect } from "@turf/line-intersect";
 import { geojsonEquality } from "geojson-equality-ts";
+import * as polyclip from "polyclip-ts";
 
 /**
  * Compares two geometries of the same dimension and returns true if their intersection set results in a geometry
@@ -77,13 +77,15 @@ function booleanOverlap(
       break;
 
     case "Polygon":
-    case "MultiPolygon":
-      segmentEach(feature1, (segment1) => {
-        segmentEach(feature2, (segment2) => {
-          if (lineIntersect(segment1!, segment2!).features.length) overlap++;
-        });
-      });
-      break;
+    case "MultiPolygon": {
+      const a = geom1.coordinates as polyclip.Geom;
+      const b = geom2.coordinates as polyclip.Geom;
+      return (
+        polyclip.intersection(a, b).length > 0 &&
+        polyclip.difference(a, b).length > 0 &&
+        polyclip.difference(b, a).length > 0
+      );
+    }
   }
 
   return overlap > 0;
