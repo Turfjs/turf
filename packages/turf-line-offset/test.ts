@@ -89,6 +89,23 @@ test("turf-line-offset - A closed line can start at any corner", (t) => {
   t.end();
 });
 
+test("turf-line-offset - A closed line starting on a straight edge", (t) => {
+  // The first and last segments follow the same diagonal. Rounding the
+  // shifted endpoints can make them appear to cross far from the split.
+  const line = lineString([
+    [1, 1],
+    [4, 4],
+    [0, 4],
+    [0, 0],
+    [1, 1],
+  ]);
+  const offset = lineOffset(line, 1, { units: "degrees" });
+  const coords = truncate(offset, { precision: 4 }).geometry.coordinates;
+  t.deepEqual(coords[0], [1.7071, 0.2929], "shift the split along its normal");
+  t.deepEqual(coords[4], coords[0], "the line stays closed");
+  t.end();
+});
+
 test("turf-line-offset - Joins on an open line with a short segment", (t) => {
   // The first join reaches the end of the shifted vertical segment.
   // The second join still needs its direction. The open ends stay free.

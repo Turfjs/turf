@@ -92,7 +92,8 @@ function lineOffsetFeature(
   for (let i = 0; i < last; i++) {
     const segment = processSegment(coords[i], coords[i + 1], offsetDegrees);
     // Trimming a segment in place can collapse it before the next join.
-    const join = previous && intersection(segment, previous);
+    const join =
+      previous && joinSegments(coords[i], previous, segment, offsetDegrees);
     finalCoords.push(join || segment[0]);
     previous = segment;
   }
@@ -103,6 +104,31 @@ function lineOffsetFeature(
     finalCoords,
     line.type === "Feature" ? line.properties : {}
   );
+}
+
+type Segment = [[number, number], [number, number]];
+
+function joinSegments(
+  point: Position,
+  previous: Segment,
+  next: Segment,
+  offset: number
+): [number, number] | false {
+  // These are the two shifts of the same source vertex.
+  const ax = previous[1][0] - point[0];
+  const ay = previous[1][1] - point[1];
+  const bx = next[0][0] - point[0];
+  const by = next[0][1] - point[1];
+  const dot = ax * bx + ay * by;
+  // Use the line intersection on sharper turns, where the shifts can cancel.
+  if (dot <= 0) return intersection(next, previous);
+
+  // On a nearly straight edge, intersecting the shifted lines amplifies
+  // rounding errors. Both shifts have length |offset|. Scale their sum
+  // so its projection onto each shift is still |offset|.
+  const squared = offset * offset;
+  const scale = squared / (squared + dot);
+  return [point[0] + scale * (ax + bx), point[1] + scale * (ay + by)];
 }
 
 /**
@@ -119,7 +145,7 @@ function processSegment(
   point1: [number, number],
   point2: [number, number],
   offset: number
-): [[number, number], [number, number]] {
+): Segment {
   var L = Math.sqrt(
     (point1[0] - point2[0]) * (point1[0] - point2[0]) +
       (point1[1] - point2[1]) * (point1[1] - point2[1])
