@@ -59,3 +59,14 @@ test("turf-center -- properties", (t) => {
   t.equal(pt.properties.foo, "bar", "translate properties");
   t.end();
 });
+
+test("turf-center -- cached 3D bbox", (t) => {
+  const line = lineString([
+    [10, 20, 100],
+    [14, 26, 200],
+  ]);
+  const expected = center(line).geometry.coordinates;
+  line.bbox = [10, 20, 100, 14, 26, 200];
+  t.deepEqual(center(line).geometry.coordinates, expected);
+  t.end();
+});

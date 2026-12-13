@@ -31,8 +31,9 @@ function center<P extends GeoJsonProperties = GeoJsonProperties>(
   options: { properties?: P; bbox?: BBox; id?: Id } = {}
 ): Feature<Point, P> {
   const ext = bbox(geojson);
-  const x = (ext[0] + ext[2]) / 2;
-  const y = (ext[1] + ext[3]) / 2;
+  const dimensions = ext.length / 2;
+  const x = (ext[0] + ext[dimensions]) / 2;
+  const y = (ext[1] + ext[dimensions + 1]) / 2;
   return point([x, y], options.properties, options);
 }
 
