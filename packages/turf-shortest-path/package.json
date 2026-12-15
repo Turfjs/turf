@@ -6,7 +6,8 @@
   "contributors": [
     "Stefano Borghi <@stebogit>",
     "Denis Carriere <@DenisCarriere>",
-    "Daniel Ziegler <@ziegler-daniel>"
+    "Daniel Ziegler <@ziegler-daniel>",
+    "rudrzksh <@ChickenisLegit>"
   ],
   "license": "MIT",
   "bugs": {
@@ -47,8 +48,10 @@
     "test:types": "tsc --ignoreConfig --esModuleInterop --module node16 --moduleResolution node16 --noEmit --strict types.ts"
   },
   "devDependencies": {
+    "@turf/boolean-disjoint": "workspace:*",
     "@turf/truncate": "workspace:*",
     "@types/benchmark": "catalog:",
+    "@types/rbush": "^3.0.4",
     "@types/tape": "catalog:",
     "benchmark": "catalog:",
     "load-json-file": "^7.0.1",
@@ -59,15 +62,15 @@
   },
   "dependencies": {
     "@turf/bbox": "workspace:*",
-    "@turf/bbox-polygon": "workspace:*",
     "@turf/boolean-point-in-polygon": "workspace:*",
-    "@turf/clean-coords": "workspace:*",
     "@turf/distance": "workspace:*",
     "@turf/helpers": "workspace:*",
     "@turf/invariant": "workspace:*",
     "@turf/meta": "workspace:*",
-    "@turf/transform-scale": "workspace:*",
-    "@types/geojson": "catalog:"
+    "@types/geojson": "catalog:",
+    "rbush": "^3.0.1",
+    "robust-predicates": "^3.0.3",
+    "tinyqueue": "^3.0.0"
   },
   "engines": {
     "node": ">=22"

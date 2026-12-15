@@ -5,13 +5,7 @@
       "path": "../turf-bbox"
     },
     {
-      "path": "../turf-bbox-polygon"
-    },
-    {
       "path": "../turf-boolean-point-in-polygon"
-    },
-    {
-      "path": "../turf-clean-coords"
     },
     {
       "path": "../turf-distance"
@@ -26,7 +20,7 @@
       "path": "../turf-meta"
     },
     {
-      "path": "../turf-transform-scale"
+      "path": "../turf-boolean-disjoint"
     },
     {
       "path": "../turf-truncate"
