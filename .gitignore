@@ -15,3 +15,6 @@ pnpm-debug.log*
 
 # os-specific
 .DS_Store
+
+# ignore coverage reports from c8
+packages/*/coverage
