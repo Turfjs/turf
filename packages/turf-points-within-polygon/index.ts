@@ -1,3 +1,5 @@
+import RBush from "rbush";
+import { bbox } from "@turf/bbox";
 import type {
   Feature,
   FeatureCollection,
@@ -10,7 +12,7 @@ import type {
 } from "geojson";
 import { booleanPointInPolygon as pointInPolygon } from "@turf/boolean-point-in-polygon";
 import { featureCollection, multiPoint } from "@turf/helpers";
-import { geomEach, featureEach, coordEach } from "@turf/meta";
+import { geomEach, featureEach } from "@turf/meta";
 
 /**
  * Finds {@link Points} or {@link MultiPoint} coordinate positions that fall within {@link (Multi)Polygon(s)}.
@@ -56,28 +58,60 @@ function pointsWithinPolygon<
   polygons: Feature<G> | FeatureCollection<G> | G
 ): FeatureCollection<Point | MultiPoint, P> {
   const results: Feature<Point | MultiPoint, P>[] = [];
-  featureEach(points, function (point) {
-    let contained = false;
+  // A single position cannot amortize a second pass over polygon coordinates.
+  const single =
+    points.type === "Feature"
+      ? points
+      : points.features.length === 1
+        ? points.features[0]
+        : undefined;
+  if (single?.geometry.type === "Point") {
+    const position = single.geometry.coordinates;
+    geomEach(polygons, (geometry) => {
+      if (pointInPolygon(position, geometry)) {
+        results.push(single);
+        return false;
+      }
+    });
+    return featureCollection(results);
+  }
+
+  const entries: Entry[] = [];
+  geomEach(polygons, (geometry) => {
+    const [minX, minY, maxX, maxY] = bbox(geometry, { recompute: true });
+    entries.push({ minX, minY, maxX, maxY, geometry });
+  });
+
+  // Bulk loading only pays off when there are enough polygons and queries.
+  const index =
+    entries.length >= 16 &&
+    points.type === "FeatureCollection" &&
+    points.features.length >= 16
+      ? new RBush<Entry>().load(entries)
+      : undefined;
+
+  featureEach(points, (point) => {
     if (point.geometry.type === "Point") {
-      geomEach(polygons, function (polygon) {
-        if (pointInPolygon(point as Feature<Point, P>, polygon)) {
-          contained = true;
+      const position = point.geometry.coordinates;
+      const [x, y] = position;
+      const candidates = index
+        ? index.search({ minX: x, maxX: x, minY: y, maxY: y })
+        : entries;
+      for (const entry of candidates) {
+        if (contains(entry, position)) {
+          results.push(point);
+          break;
         }
-      });
-      if (contained) {
-        results.push(point);
       }
     } else if (point.geometry.type === "MultiPoint") {
-      var pointsWithin: Position[] = [];
-      geomEach(polygons, function (polygon) {
-        coordEach(point as Feature<MultiPoint>, function (pointCoord) {
-          if (pointInPolygon(pointCoord, polygon)) {
-            contained = true;
-            pointsWithin.push(pointCoord);
-          }
-        });
-      });
-      if (contained) {
+      // Keep polygon order and repeated matches for overlapping polygons.
+      const pointsWithin: Position[] = [];
+      for (const entry of entries) {
+        for (const position of point.geometry.coordinates) {
+          if (contains(entry, position)) pointsWithin.push(position);
+        }
+      }
+      if (pointsWithin.length) {
         results.push(
           multiPoint(pointsWithin, point.properties) as Feature<MultiPoint, P>
         );
@@ -87,6 +121,25 @@ function pointsWithinPolygon<
     }
   });
   return featureCollection(results);
+}
+
+interface Entry {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  geometry: Polygon | MultiPolygon;
+}
+
+function contains(entry: Entry, position: Position) {
+  const [x, y] = position;
+  return (
+    x >= entry.minX &&
+    x <= entry.maxX &&
+    y >= entry.minY &&
+    y <= entry.maxY &&
+    pointInPolygon(position, entry.geometry)
+  );
 }
 
 export { pointsWithinPolygon };

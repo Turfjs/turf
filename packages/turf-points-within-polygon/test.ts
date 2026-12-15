@@ -271,3 +271,123 @@ test("turf-points-within-polygon -- multipoint with properties", (t) => {
     "1 property value found"
   );
 });
+
+test("indexed polygon candidates preserve input order and exact matches", (t) => {
+  const outer = [
+    [0, 0],
+    [8, 0],
+    [8, 8],
+    [0, 8],
+    [0, 0],
+  ];
+  const hole = [
+    [2, 2],
+    [2, 6],
+    [6, 6],
+    [6, 2],
+    [2, 2],
+  ];
+  const shape = polygon([outer, hole]);
+  const overlap = polygon([
+    [
+      [7, 0],
+      [10, 0],
+      [10, 8],
+      [7, 8],
+      [7, 0],
+    ],
+  ]);
+  const zones = featureCollection([
+    shape,
+    overlap,
+    ...Array.from({ length: 20 }, (_, i) => {
+      const x = 20 + i;
+      return polygon([
+        [
+          [x, 0],
+          [x + 1, 0],
+          [x, 1],
+          [x, 0],
+        ],
+      ]);
+    }),
+  ]);
+  const input = points([
+    [8, 4],
+    [4, 4],
+    [0, 0],
+    [2, 3],
+    [9, 4],
+    [8, 4],
+    ...Array.from({ length: 20 }, () => [100, 100]),
+  ]);
+  const result = pointsWithinPolygon(input, zones);
+  t.deepEqual(
+    result.features,
+    [0, 2, 3, 4, 5].map((i) => input.features[i]),
+    "include boundaries, exclude hole interiors and emit each input point once"
+  );
+  t.equal(result.features[0], input.features[0], "retain original features");
+  t.end();
+});
+
+test("MultiPoint matches remain grouped by polygon, including overlaps", (t) => {
+  const a = polygon([
+    [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+      [0, 4],
+      [0, 0],
+    ],
+  ]);
+  const b = polygon([
+    [
+      [2, 0],
+      [6, 0],
+      [6, 4],
+      [2, 4],
+      [2, 0],
+    ],
+  ]);
+  const input = multiPoint(
+    [
+      [5, 1],
+      [3, 1],
+      [1, 1],
+      [9, 9],
+    ],
+    { id: 1 }
+  );
+  const result = pointsWithinPolygon(input, featureCollection([a, b]));
+  t.deepEqual(result.features, [
+    multiPoint(
+      [
+        [3, 1],
+        [1, 1],
+        [5, 1],
+        [3, 1],
+      ],
+      { id: 1 }
+    ),
+  ]);
+  t.end();
+});
+
+test("a single point matching multiple polygons is emitted once", (t) => {
+  const zone = polygon([
+    [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+      [0, 0],
+    ],
+  ]);
+  const input = point([2, 1]);
+  const zones = featureCollection([zone, zone]);
+  t.deepEqual(pointsWithinPolygon(input, zones).features, [input]);
+  t.deepEqual(pointsWithinPolygon(featureCollection([input]), zones).features, [
+    input,
+  ]);
+  t.end();
+});

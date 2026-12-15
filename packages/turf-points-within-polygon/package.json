@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Finds points that fall within polygon(s).",
   "author": "Turf Authors",
+  "contributors": [
+    "rudrzksh <@ChickenisLegit>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
@@ -45,6 +48,7 @@
   },
   "devDependencies": {
     "@types/benchmark": "catalog:",
+    "@types/rbush": "^3.0.4",
     "@types/tape": "catalog:",
     "benchmark": "catalog:",
     "tape": "catalog:",
@@ -52,10 +56,12 @@
     "typescript": "catalog:"
   },
   "dependencies": {
+    "@turf/bbox": "workspace:*",
     "@turf/boolean-point-in-polygon": "workspace:*",
     "@turf/helpers": "workspace:*",
     "@turf/meta": "workspace:*",
-    "@types/geojson": "catalog:"
+    "@types/geojson": "catalog:",
+    "rbush": "^3.0.1"
   },
   "engines": {
     "node": ">=22"

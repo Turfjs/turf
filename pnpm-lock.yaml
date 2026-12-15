@@ -4438,6 +4438,9 @@ importers:
 
   packages/turf-points-within-polygon:
     dependencies:
+      '@turf/bbox':
+        specifier: workspace:*
+        version: link:../turf-bbox
       '@turf/boolean-point-in-polygon':
         specifier: workspace:*
         version: link:../turf-boolean-point-in-polygon
@@ -4450,10 +4453,16 @@ importers:
       '@types/geojson':
         specifier: 'catalog:'
         version: 7946.0.16
+      rbush:
+        specifier: ^3.0.1
+        version: 3.0.1
     devDependencies:
       '@types/benchmark':
         specifier: 'catalog:'
         version: 2.1.5
+      '@types/rbush':
+        specifier: ^3.0.4
+        version: 3.0.4
       '@types/tape':
         specifier: 'catalog:'
         version: 5.8.1
