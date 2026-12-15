@@ -368,3 +368,22 @@ meta.findPoint(line, { coordIndex: -1 });
 meta.findPoint(customLineString).properties.foo;
 meta.findPoint(customLineString).properties.bar;
 // meta.findPoint(customLineString).properties.hello // [ts] Property 'hello' does not exist on type '{ foo: string; bar: number; }'.
+
+const p: Point = { type: "Point", coordinates: [0, 0] };
+meta.geomEach(p, (g, fi, fp, bb, id) => {
+  fp.foo;
+});
+
+const f = { type: "Feature" as const, geometry: p };
+meta.geomEach(f, (g, fi, fp, bb, id) => {
+  fp.foo;
+});
+
+const f2 = {
+  type: "Feature" as const,
+  geometry: p,
+  properties: { foo: true },
+};
+meta.geomEach(f2, (g, fi, fp, bb, id) => {
+  fp.foo;
+});
