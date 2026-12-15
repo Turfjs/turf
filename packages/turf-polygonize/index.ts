@@ -5,14 +5,18 @@ import {
   MultiLineString,
   Polygon,
 } from "geojson";
-import { featureCollection } from "@turf/helpers";
+import { featureCollection, polygon } from "@turf/helpers";
 import { Graph } from "./lib/Graph.js";
-import { EdgeRing } from "./lib/EdgeRing.js";
+import { flattenEach } from "@turf/meta";
+import { featureOf } from "@turf/invariant";
+import { traceFaces } from "./lib/faces.js";
+import { assignHoles } from "./lib/containment.js";
 
 /**
  * Polygonizes {@link LineString|(Multi)LineString(s)} into {@link Polygons}.
  *
- * Implementation of GEOSPolygonize function (`geos::operation::polygonize::Polygonizer`).
+ * Returns one polygon per bounded face. A nested ring forms a hole in the
+ * surrounding face and a shell for its own face.
  *
  * Polygonizes a set of lines that represents edges in a planar graph. Edges must be correctly
  * noded, i.e., they must only meet at their endpoints.
@@ -30,33 +34,20 @@ import { EdgeRing } from "./lib/EdgeRing.js";
 function polygonize<T extends LineString | MultiLineString>(
   geoJson: Feature<T> | FeatureCollection<T> | T
 ): FeatureCollection<Polygon> {
-  const graph = Graph.fromGeoJson(geoJson);
-
-  // 1. Remove dangle node
-  graph.deleteDangles();
-
-  // 2. Remove cut-edges (bridge edges)
-  graph.deleteCutEdges();
-
-  // 3. Get all holes and shells
-  const holes: EdgeRing[] = [],
-    shells: EdgeRing[] = [];
-
-  graph
-    .getEdgeRings()
-    .filter((edgeRing) => edgeRing.isValid())
-    .forEach((edgeRing) => {
-      if (edgeRing.isHole()) holes.push(edgeRing);
-      else shells.push(edgeRing);
-    });
-
-  // 4. Assign Holes to Shells
-  holes.forEach((hole) => {
-    if (EdgeRing.findEdgeRingContaining(hole, shells)) shells.push(hole);
+  if (!geoJson) throw new Error("No geojson passed");
+  const graph = new Graph();
+  flattenEach(geoJson, (line) => {
+    featureOf(line, "LineString", "polygonize");
+    graph.addLine((line.geometry as LineString).coordinates);
   });
-
-  // 5. EdgeRings to Polygons
-  return featureCollection(shells.map((shell) => shell.toPolygon()));
+  const edges = graph.link();
+  const faces = traceFaces(edges);
+  assignHoles(edges, faces);
+  const polygons: Feature<Polygon>[] = [];
+  for (const face of faces) {
+    if (face.shell) polygons.push(polygon([face.shell, ...face.holes]));
+  }
+  return featureCollection(polygons);
 }
 
 export { polygonize };

@@ -3,6 +3,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { loadJsonFileSync } from "load-json-file";
 import Benchmark from "benchmark";
+import { multiLineString } from "@turf/helpers";
 import { polygonize } from "./index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,7 +38,29 @@ for (const { name, geojson } of fixtures) {
  * dangle x 9,175 ops/sec ±4.44% (83 runs sampled)
  * two-polygons x 16,323 ops/sec ±1.39% (91 runs sampled)
  */
-const suite = new Benchmark.Suite("turf-transform-polygonize");
+const suite = new Benchmark.Suite("turf-polygonize");
+
+// Separate and deeply nested components exercise different sweep workloads.
+// Construct the inputs outside of the measured calls.
+for (const nested of [false, true]) {
+  const size = 1000;
+  const rings = Array.from({ length: size }, (_, i) => {
+    const x = nested ? i : 2 * i;
+    const y = nested ? i : 0;
+    const side = nested ? 2 * (size - i) : 1;
+    return [
+      [x, y],
+      [x + side, y],
+      [x + side, y + side],
+      [x, y + side],
+      [x, y],
+    ];
+  });
+  const lines = multiLineString(rings);
+  suite.add(nested ? "nested rings" : "separate rings", () =>
+    polygonize(lines)
+  );
+}
 for (const { name, geojson } of fixtures) {
   suite.add(name, () => polygonize(geojson));
 }

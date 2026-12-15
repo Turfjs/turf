@@ -6,7 +6,8 @@
   "contributors": [
     "Nicolas Cisco <@nickcis>",
     "Denis Carriere <@DenisCarriere>",
-    "Kenny Sabir <@Traksewt>"
+    "Kenny Sabir <@Traksewt>",
+    "rudrzksh <@ChickenisLegit>"
   ],
   "license": "MIT",
   "bugs": {
@@ -58,12 +59,11 @@
     "write-json-file": "catalog:"
   },
   "dependencies": {
-    "@turf/boolean-point-in-polygon": "workspace:*",
-    "@turf/envelope": "workspace:*",
     "@turf/helpers": "workspace:*",
     "@turf/invariant": "workspace:*",
     "@turf/meta": "workspace:*",
-    "@types/geojson": "catalog:"
+    "@types/geojson": "catalog:",
+    "robust-predicates": "^3.0.3"
   },
   "engines": {
     "node": ">=22"

@@ -2,12 +2,6 @@
   "extends": "../../tsconfig.shared.json",
   "references": [
     {
-      "path": "../turf-boolean-point-in-polygon"
-    },
-    {
-      "path": "../turf-envelope"
-    },
-    {
       "path": "../turf-helpers"
     },
     {
