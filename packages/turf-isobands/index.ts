@@ -1,5 +1,4 @@
 import { bbox } from "@turf/bbox";
-import { area } from "@turf/area";
 import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import { explode } from "@turf/explode";
 import { collectionOf } from "@turf/invariant";
@@ -586,8 +585,14 @@ function rescaleContours(
  */
 function orderByArea(ringsCoords: Position[][]): Position[][] {
   const ringsWithArea = ringsCoords.map(function (coords) {
-    // associate each lineRing with its area
-    return { ring: coords, area: area(polygon([coords])) };
+    // The rings are still in grid coordinates. Use their planar area.
+    let twiceArea = 0;
+    for (let i = 1; i < coords.length; i++) {
+      const [x1, y1] = coords[i - 1];
+      const [x2, y2] = coords[i];
+      twiceArea += x1 * y2 - x2 * y1;
+    }
+    return { ring: coords, area: Math.abs(twiceArea) / 2 };
   });
   ringsWithArea.sort(function (a, b) {
     // bigger --> smaller
