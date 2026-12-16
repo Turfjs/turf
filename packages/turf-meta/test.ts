@@ -150,6 +150,16 @@ test("propEach", (t) => {
   t.end();
 });
 
+test("propEach callback runs on null geometry features", (t) => {
+  const fc = featureCollection([feature(null, { nullFc: true })]);
+  const props: any[] = [];
+  meta.propEach(fc, (p) => {
+    props.push(p);
+  });
+  t.deepEqual(props, [{ nullFc: true }]);
+  t.end();
+});
+
 test("coordEach -- Point", (t) => {
   featureAndCollection(pt.geometry).forEach((input) => {
     meta.coordEach(input, (coord, index) => {
