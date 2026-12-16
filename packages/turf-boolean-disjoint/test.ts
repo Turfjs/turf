@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import test from "tape";
 import { loadJsonFileSync } from "load-json-file";
 import shapely from "boolean-shapely";
+import { lineString, point } from "@turf/helpers";
 import { booleanDisjoint as disjoint } from "./index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -208,5 +209,32 @@ test("turf-boolean-disjoin with ignoreSelfIntersections option", (t) => {
       "selfIntersectingPolygon-Polygon (ignoreSelfIntersections=false)"
   );
 
+  t.end();
+});
+
+test("turf-boolean-disjoint with a repeated vertex", (t) => {
+  const line = lineString([
+    [0, 0],
+    [0, 0],
+    [1, 0],
+  ]);
+  const distant = point([0, 10]);
+  const parallel = lineString([
+    [0, 10],
+    [1, 10],
+  ]);
+  const collapsed = lineString([
+    [0, 0],
+    [0, 0],
+  ]);
+
+  t.true(disjoint(line, distant), "point on the same longitude");
+  t.true(disjoint(distant, line), "point as the first argument");
+  t.true(disjoint(line, parallel), "separate lines sharing a longitude");
+  t.true(disjoint(parallel, line), "lines in reverse order");
+  t.false(
+    disjoint(collapsed, point([0, 0])),
+    "point at the only position of a zero-length line"
+  );
   t.end();
 });
