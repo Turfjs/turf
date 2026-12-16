@@ -76,45 +76,59 @@ function lineOffsetFeature(
   distance: number,
   units: Units
 ) {
-  var segments: [[number, number], [number, number]][] = [];
-  var offsetDegrees = lengthToDegrees(distance, units);
-  var coords = getCoords(line);
-  var finalCoords: [number, number][] = [];
-  coords.forEach(function (currentCoords, index) {
-    if (index !== coords.length - 1) {
-      var segment = processSegment(
-        currentCoords,
-        coords[index + 1],
-        offsetDegrees
-      );
-      segments.push(segment);
-      if (index > 0) {
-        var seg2Coords = segments[index - 1];
-        var intersects = intersection(segment, seg2Coords);
+  const offsetDegrees = lengthToDegrees(distance, units);
+  const coords = getCoords(line);
+  const last = coords.length - 1;
+  const closed =
+    last >= 3 &&
+    coords[0][0] === coords[last][0] &&
+    coords[0][1] === coords[last][1];
+  const finalCoords: [number, number][] = [];
 
-        // Handling for line segments that aren't straight
-        if (intersects !== false) {
-          seg2Coords[1] = intersects;
-          segment[0] = intersects;
-        }
-
-        finalCoords.push(seg2Coords[0]);
-        if (index === coords.length - 2) {
-          finalCoords.push(segment[0]);
-          finalCoords.push(segment[1]);
-        }
-      }
-      // Handling for lines that only have 1 segment
-      if (coords.length === 2) {
-        finalCoords.push(segment[0]);
-        finalCoords.push(segment[1]);
-      }
-    }
-  });
+  // On a closed line the first corner also has an incoming segment.
+  let previous = closed
+    ? processSegment(coords[last - 1], coords[last], offsetDegrees)
+    : undefined;
+  for (let i = 0; i < last; i++) {
+    const segment = processSegment(coords[i], coords[i + 1], offsetDegrees);
+    // Trimming a segment in place can collapse it before the next join.
+    const join =
+      previous && joinSegments(coords[i], previous, segment, offsetDegrees);
+    finalCoords.push(join || segment[0]);
+    previous = segment;
+  }
+  if (previous) {
+    finalCoords.push(closed ? [...finalCoords[0]] : previous[1]);
+  }
   return lineString(
     finalCoords,
     line.type === "Feature" ? line.properties : {}
   );
+}
+
+type Segment = [[number, number], [number, number]];
+
+function joinSegments(
+  point: Position,
+  previous: Segment,
+  next: Segment,
+  offset: number
+): [number, number] | false {
+  // These are the two shifts of the same source vertex.
+  const ax = previous[1][0] - point[0];
+  const ay = previous[1][1] - point[1];
+  const bx = next[0][0] - point[0];
+  const by = next[0][1] - point[1];
+  const dot = ax * bx + ay * by;
+  // Use the line intersection on sharper turns, where the shifts can cancel.
+  if (dot <= 0) return intersection(next, previous);
+
+  // On a nearly straight edge, intersecting the shifted lines amplifies
+  // rounding errors. Both shifts have length |offset|. Scale their sum
+  // so its projection onto each shift is still |offset|.
+  const squared = offset * offset;
+  const scale = squared / (squared + dot);
+  return [point[0] + scale * (ax + bx), point[1] + scale * (ay + by)];
 }
 
 /**
@@ -131,7 +145,7 @@ function processSegment(
   point1: [number, number],
   point2: [number, number],
   offset: number
-): [[number, number], [number, number]] {
+): Segment {
   var L = Math.sqrt(
     (point1[0] - point2[0]) * (point1[0] - point2[0]) +
       (point1[1] - point2[1]) * (point1[1] - point2[1])
