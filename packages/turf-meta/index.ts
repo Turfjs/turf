@@ -15,8 +15,42 @@ import type {
   GeoJsonTypes,
   GeoJSON,
   Position,
+  MultiPoint,
 } from "geojson";
 import type { AllGeoJSON, Lines, Id } from "@turf/helpers";
+
+/**
+ * Infer the underlying Geometry from an arbitrary GeoJSON. Geometry type can include GeometryCollections.
+ */
+export type InferGeometry<G extends GeoJSON> =
+  G extends FeatureCollection<infer U>
+    ? U
+    : G extends Feature<infer U>
+      ? U
+      : G extends Geometry
+        ? G
+        : never;
+
+/**
+ * Infer the underlying property types from a given GeoJSON input. Will return GeoJsonProperties (which is nullable) if it cannot be inferred.
+ */
+export type InferProperties<G extends GeoJSON> =
+  G extends FeatureCollection<any, infer P>
+    ? P
+    : G extends Feature<any, infer P>
+      ? P
+      : { [name: string]: any };
+
+/**
+ * Given a Geometry, unwrap up to 1 level of GeometryCollections to get the actual types.
+ * Results in `never` when there is a nested GeometryCollection, because that is not supported in Turf.
+ */
+export type UnwrapGeometryCollection<G extends Geometry> =
+  G extends GeometryCollection<infer U>
+    ? U extends GeometryCollection
+      ? never
+      : U
+    : G;
 
 /**
  * Callback for coordEach
@@ -587,7 +621,7 @@ function coordAll(geojson: AllGeoJSON): number[][] {
 /**
  * Iterate over each geometry in any GeoJSON object, similar to Array.forEach()
  *
- * Note: Nested GeometryCollections are not recursively unwrapped.
+ * Note: Nested GeometryCollections are not recursively unwrapped. Null geometries are skipped.
  *
  * @function
  * @param {FeatureCollection|Feature|Geometry|GeometryObject|Feature<GeometryCollection>} geojson any GeoJSON object
@@ -607,42 +641,16 @@ function coordAll(geojson: AllGeoJSON): number[][] {
  *   //=featureId
  * });
  */
-function geomEach<
-  G extends GeometryObject | null,
-  P extends GeoJsonProperties = GeoJsonProperties,
->(
-  geojson:
-    | Feature<G, P>
-    | FeatureCollection<G, P>
-    | G
-    | GeometryCollection
-    | Feature<GeometryCollection, P>,
+function geomEach<G extends GeoJSON>(
+  geojson: G,
   callback: (
-    currentGeometry: G,
+    currentGeometry: UnwrapGeometryCollection<InferGeometry<G>>,
     featureIndex: number,
-    featureProperties: P,
-    featureBBox: BBox,
-    featureId: Id
-  ) => void
-): void {
-  var i,
-    j,
-    g,
-    geometry,
-    stopG,
-    geometryMaybeCollection,
-    isGeometryCollection,
-    featureProperties,
-    featureBBox,
-    featureId,
-    featureIndex = 0,
-    // @ts-expect-error: Known type conflict
-    isFeatureCollection = geojson.type === "FeatureCollection",
-    // @ts-expect-error: Known type conflict
-    isFeature = geojson.type === "Feature",
-    // @ts-expect-error: Known type conflict
-    stop = isFeatureCollection ? geojson.features.length : 1;
-
+    featureProperties: InferProperties<G>,
+    featureBBox: BBox | undefined,
+    featureId: Id | undefined
+  ) => false | void
+): false | void {
   // This logic may look a little weird. The reason why it is that way
   // is because it's trying to be fast. GeoJSON supports multiple kinds
   // of objects at its root: FeatureCollection, Features, Geometries.
@@ -655,64 +663,49 @@ function geomEach<
   // This also aims to allocate as few resources as possible: just a
   // few numbers and booleans, rather than any temporary arrays as would
   // be required with the normalization approach.
-  for (i = 0; i < stop; i++) {
-    geometryMaybeCollection = isFeatureCollection
-      ? // @ts-expect-error: Known type conflict
-        geojson.features[i].geometry
-      : isFeature
-        ? // @ts-expect-error: Known type conflict
-          geojson.geometry
-        : geojson;
-    featureProperties = isFeatureCollection
-      ? // @ts-expect-error: Known type conflict
-        geojson.features[i].properties
-      : isFeature
-        ? // @ts-expect-error: Known type conflict
-          geojson.properties
-        : {};
-    featureBBox = isFeatureCollection
-      ? // @ts-expect-error: Known type conflict
-        geojson.features[i].bbox
-      : isFeature
-        ? // @ts-expect-error: Known type conflict
-          geojson.bbox
-        : undefined;
-    featureId = isFeatureCollection
-      ? // @ts-expect-error: Known type conflict
-        geojson.features[i].id
-      : isFeature
-        ? // @ts-expect-error: Known type conflict
-          geojson.id
-        : undefined;
-    isGeometryCollection = geometryMaybeCollection
-      ? geometryMaybeCollection.type === "GeometryCollection"
-      : false;
-    stopG = isGeometryCollection
-      ? geometryMaybeCollection.geometries.length
-      : 1;
+  const stop =
+    geojson.type === "FeatureCollection" ? geojson.features.length : 1;
+  for (let i = 0; i < stop; i++) {
+    const maybeFeature =
+      geojson.type === "FeatureCollection"
+        ? (geojson.features[i] as Feature<InferGeometry<G>, InferProperties<G>>)
+        : (geojson as InferGeometry<G>);
 
-    for (g = 0; g < stopG; g++) {
-      geometry = isGeometryCollection
-        ? geometryMaybeCollection.geometries[g]
-        : geometryMaybeCollection;
+    let geometryMaybeCollection:
+      GeometryCollection<InferGeometry<G>> | InferGeometry<G>;
+    let featureProperties: InferProperties<G>;
+    let featureBBox: BBox | undefined;
+    let featureId: Id | undefined;
 
-      // Handle null Geometry
-      if (geometry === null) {
-        if (
-          // @ts-expect-error: Known type conflict
-          callback(
-            // @ts-expect-error: Known type conflict
-            null,
-            featureIndex,
-            featureProperties,
-            featureBBox,
-            featureId
-          ) === false
-        )
-          // @ts-expect-error: Known type conflict
-          return false;
+    if (maybeFeature.type === "Feature") {
+      // handle null geometries, even if they are excluded by the type signature
+      if (maybeFeature.geometry == null) {
         continue;
       }
+      geometryMaybeCollection = maybeFeature.geometry;
+      featureProperties = maybeFeature.properties;
+      featureBBox = maybeFeature.bbox;
+      featureId = maybeFeature.id;
+    } else {
+      geometryMaybeCollection = maybeFeature;
+      // If we didn't get a properties record, just create a fresh GeoJsonProperties record
+      featureProperties = {} as InferProperties<G>;
+    }
+
+    const stopG =
+      geometryMaybeCollection.type === "GeometryCollection"
+        ? geometryMaybeCollection.geometries.length
+        : 1;
+    for (let g = 0; g < stopG; g++) {
+      const geometry =
+        geometryMaybeCollection.type === "GeometryCollection"
+          ? (geometryMaybeCollection.geometries[g] as UnwrapGeometryCollection<
+              InferGeometry<G>
+            >)
+          : (geometryMaybeCollection as UnwrapGeometryCollection<
+              InferGeometry<G>
+            >);
+
       switch (geometry.type) {
         case "Point":
         case "LineString":
@@ -721,42 +714,19 @@ function geomEach<
         case "MultiLineString":
         case "MultiPolygon": {
           if (
-            // @ts-expect-error: Known type conflict
-            callback(
-              geometry,
-              featureIndex,
-              featureProperties,
-              featureBBox,
-              featureId
-            ) === false
-          )
-            // @ts-expect-error: Known type conflict
+            callback(geometry, i, featureProperties, featureBBox, featureId) ===
+            false
+          ) {
             return false;
-          break;
-        }
-        case "GeometryCollection": {
-          for (j = 0; j < geometry.geometries.length; j++) {
-            if (
-              // @ts-expect-error: Known type conflict
-              callback(
-                geometry.geometries[j],
-                featureIndex,
-                featureProperties,
-                featureBBox,
-                featureId
-              ) === false
-            )
-              // @ts-expect-error: Known type conflict
-              return false;
           }
           break;
         }
+        case "GeometryCollection" as any: // catch nested GeometryCollections even if the types don't allow it
+          throw new Error("Nested GeometryCollections are not supported");
         default:
           throw new Error("Unknown Geometry Type");
       }
     }
-    // Only increase `featureIndex` per each feature
-    featureIndex++;
   }
 }
 
@@ -811,15 +781,15 @@ function geomEach<
  */
 function geomReduce<
   Reducer,
-  G extends GeometryObject,
+  G extends
+    Point | MultiPoint | LineString | MultiLineString | Polygon | MultiPolygon,
   P extends GeoJsonProperties = GeoJsonProperties,
 >(
   geojson:
-    | Feature<G, P>
-    | FeatureCollection<G, P>
-    | G
-    | GeometryCollection
-    | Feature<GeometryCollection, P>,
+    | Feature<G | GeometryCollection<G>, P>
+    | FeatureCollection<G | GeometryCollection<G>, P>
+    | GeometryCollection<G>
+    | G,
   callback: (
     previousValue: Reducer,
     currentGeometry: G,
@@ -859,6 +829,20 @@ function geomReduce<
   return previousValue;
 }
 
+/** Given a specific shape of Geometry, map any Multi* types to their singular version */
+export type InferFlattenGeometry<
+  G extends
+    Point | MultiPoint | LineString | MultiLineString | Polygon | MultiPolygon,
+> = G extends Point | LineString | Polygon
+  ? G
+  : G extends MultiPoint
+    ? Point
+    : G extends MultiLineString
+      ? LineString
+      : G extends MultiPolygon
+        ? Polygon
+        : never;
+
 /**
  * Callback for flattenEach
  *
@@ -889,34 +873,33 @@ function geomReduce<
  *   //=multiFeatureIndex
  * });
  */
-function flattenEach<
-  G extends GeometryObject = GeometryObject,
-  P extends GeoJsonProperties = GeoJsonProperties,
->(
-  geojson:
-    | Feature<G, P>
-    | FeatureCollection<G, P>
-    | G
-    | GeometryCollection
-    | Feature<GeometryCollection, P>,
+function flattenEach<G extends GeoJSON>(
+  geojson: G,
   callback: (
-    currentFeature: Feature<G, P>,
+    currentFeature: Feature<
+      InferFlattenGeometry<UnwrapGeometryCollection<InferGeometry<G>>>,
+      InferProperties<G>
+    >,
     featureIndex: number,
     multiFeatureIndex: number
-  ) => void
-): void {
+  ) => void | false
+): void | false {
   geomEach(geojson, function (geometry, featureIndex, properties, bbox, id) {
     // Callback for single geometry
     var type = geometry === null ? null : geometry.type;
     switch (type) {
       case null:
+        return;
       case "Point":
       case "LineString":
       case "Polygon":
         if (
-          // @ts-expect-error: Known type conflict
           callback(
-            feature(geometry, properties, { bbox: bbox, id: id }),
+            feature(
+              geometry as InferFlattenGeometry<typeof geometry>,
+              properties,
+              { bbox: bbox, id: id }
+            ),
             featureIndex,
             0
           ) === false
@@ -942,20 +925,20 @@ function flattenEach<
 
     for (
       var multiFeatureIndex = 0;
-      // @ts-expect-error: Known type conflict
       multiFeatureIndex < geometry.coordinates.length;
       multiFeatureIndex++
     ) {
-      // @ts-expect-error: Known type conflict
       var coordinate = geometry.coordinates[multiFeatureIndex];
       var geom = {
         type: geomType,
         coordinates: coordinate,
       };
       if (
-        // @ts-expect-error: Known type conflict
-        callback(feature(geom, properties), featureIndex, multiFeatureIndex) ===
-        false
+        callback(
+          feature(geom as InferFlattenGeometry<typeof geometry>, properties),
+          featureIndex,
+          multiFeatureIndex
+        ) === false
       )
         return false;
     }
@@ -1009,15 +992,15 @@ function flattenEach<
  */
 function flattenReduce<
   Reducer,
-  G extends GeometryObject,
+  G extends
+    Point | MultiPoint | LineString | MultiLineString | Polygon | MultiPolygon,
   P extends GeoJsonProperties = GeoJsonProperties,
 >(
   geojson:
-    | Feature<G, P>
-    | FeatureCollection<G, P>
-    | G
-    | GeometryCollection
-    | Feature<GeometryCollection, P>,
+    | Feature<G | GeometryCollection<G>, P>
+    | FeatureCollection<G | GeometryCollection<G>, P>
+    | GeometryCollection<G>
+    | G,
   callback: (
     previousValue: Reducer,
     currentFeature: Feature<G, P>,
@@ -1105,7 +1088,7 @@ function segmentEach<P extends GeoJsonProperties = GeoJsonProperties>(
     if (!feature.geometry) return;
     // (Multi)Point geometries do not contain segments therefore they are ignored during this operation.
     var type = feature.geometry.type;
-    if (type === "Point" || type === "MultiPoint") return;
+    if (type === "Point") return;
 
     // Generate 2-vertex line segments
     // @ts-expect-error: Known type conflict
