@@ -232,22 +232,9 @@ function getCosAndSin(
 }
 
 function getAngleBySinAndCos(sin1: number, cos1: number): number {
-  let angle = 0;
-  if (Math.abs(cos1) < 0.000000001) {
-    angle = 90;
-  } else {
-    angle = (Math.atan2(sin1, cos1) * 180) / Math.PI;
-  }
-  if (sin1 >= 0) {
-    if (cos1 < 0) {
-      angle += 180;
-    }
-  } else {
-    if (cos1 < 0) {
-      angle -= 180;
-    }
-  }
-  return angle;
+  // atan2 already accounts for the quadrant, including due south
+  // (sin < 0, cos = 0) and due west (sin = 0, cos < 0).
+  return (Math.atan2(sin1, cos1) * 180) / Math.PI;
 }
 
 function getCircularVariance(sin1: number, cos1: number, len: number) {
