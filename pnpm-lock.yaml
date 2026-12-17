@@ -4595,12 +4595,6 @@ importers:
 
   packages/turf-polygonize:
     dependencies:
-      '@turf/boolean-point-in-polygon':
-        specifier: workspace:*
-        version: link:../turf-boolean-point-in-polygon
-      '@turf/envelope':
-        specifier: workspace:*
-        version: link:../turf-envelope
       '@turf/helpers':
         specifier: workspace:*
         version: link:../turf-helpers
@@ -4613,6 +4607,9 @@ importers:
       '@types/geojson':
         specifier: 'catalog:'
         version: 7946.0.16
+      robust-predicates:
+        specifier: ^3.0.3
+        version: 3.0.3
     devDependencies:
       '@types/benchmark':
         specifier: 'catalog:'

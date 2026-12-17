@@ -6,7 +6,8 @@
 
 Polygonizes [(Multi)LineString(s)][1] into [Polygons][2].
 
-Implementation of GEOSPolygonize function (`geos::operation::polygonize::Polygonizer`).
+Returns one polygon per bounded face. A nested ring forms a hole in the
+surrounding face and a shell for its own face.
 
 Polygonizes a set of lines that represents edges in a planar graph. Edges must be correctly
 noded, i.e., they must only meet at their endpoints.
