@@ -219,6 +219,24 @@ test("scale -- Issue #895", (t) => {
   t.end();
 });
 
+test("scale -- Issue #2725", (t) => {
+  const bbox: BBox = [
+    34.785947387585615, 32.06427402333092, 34.8024054221005, 32.07576582361696,
+  ];
+  const poly = bboxPolygon(bbox);
+  const polyMutated = bboxPolygon(bbox);
+
+  const scaledPoly = scale(poly, 1.7, { mutate: false });
+  const scaledPolyMutated = scale(polyMutated, 1.7, { mutate: true });
+
+  t.deepEqual(
+    scaledPolyMutated,
+    scaledPoly,
+    "mutate: true produces the same scaled bboxPolygon as mutate: false"
+  );
+  t.end();
+});
+
 test("scale -- geometry support", (t) => {
   const pt = point([10, 10]);
   const line = lineString([

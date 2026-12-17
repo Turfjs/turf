@@ -63,3 +63,26 @@ test("bbox-polygon -- assert bbox", (t) => {
   t.deepEqual(poly.bbox, bbox);
   t.end();
 });
+
+// https://github.com/Turfjs/turf/issues/2725
+test("bbox-polygon -- closing coordinate is not a shared reference", (t) => {
+  const poly = bboxPolygon([0, 0, 10, 10]);
+  const ring = poly.geometry.coordinates[0];
+
+  t.deepEqual(ring[0], ring[ring.length - 1], "first and last values match");
+  t.notEqual(
+    ring[0],
+    ring[ring.length - 1],
+    "first and last coordinates are distinct array references"
+  );
+
+  // Mutating the first coordinate in place must not mutate the closing vertex
+  ring[0][0] = 5;
+  ring[0][1] = 5;
+  t.deepEqual(
+    ring[ring.length - 1],
+    [0, 0],
+    "mutating first coordinate does not alter closing coordinate"
+  );
+  t.end();
+});
