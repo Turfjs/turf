@@ -109,7 +109,11 @@ function directionalMean(
     });
   }
 
-  const cartesianAngle: number = getAngleBySinAndCos(sigmaSin, sigmaCos);
+  // Directions that cancel out have no mean, apart from rounding noise. Keep pointing north.
+  const cartesianAngle =
+    Math.hypot(sigmaSin, sigmaCos) < 0.000000001
+      ? 90
+      : (Math.atan2(sigmaSin, sigmaCos) * 180) / Math.PI;
   const bearingAngle: number = bearingToCartesian(cartesianAngle);
   const circularVariance = getCircularVariance(
     sigmaSin,
@@ -229,25 +233,6 @@ function getCosAndSin(
     const radian = (angle * Math.PI) / 180;
     return [Math.sin(radian), Math.cos(radian)];
   }
-}
-
-function getAngleBySinAndCos(sin1: number, cos1: number): number {
-  let angle = 0;
-  if (Math.abs(cos1) < 0.000000001) {
-    angle = 90;
-  } else {
-    angle = (Math.atan2(sin1, cos1) * 180) / Math.PI;
-  }
-  if (sin1 >= 0) {
-    if (cos1 < 0) {
-      angle += 180;
-    }
-  } else {
-    if (cos1 < 0) {
-      angle -= 180;
-    }
-  }
-  return angle;
 }
 
 function getCircularVariance(sin1: number, cos1: number, len: number) {

@@ -3,6 +3,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { loadJsonFileSync } from "load-json-file";
 import { writeJsonFileSync } from "write-json-file";
+import { lineStrings } from "@turf/helpers";
 import { directionalMean } from "./index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -71,5 +72,63 @@ test("turf-directional-mean", (t) => {
     writeJsonFileSync(outUtmJsonPath2, utmResult2);
   }
 
+  t.end();
+});
+
+test("turf-directional-mean preserves westward and southward directions", (t) => {
+  const west = lineStrings([
+    [
+      [0, 0],
+      [-1, 0],
+    ],
+  ]);
+  const south = lineStrings([
+    [
+      [0, 0],
+      [0, -1],
+    ],
+  ]);
+
+  for (const planar of [true, false]) {
+    const westMean = directionalMean(west, { planar });
+    const southMean = directionalMean(south, { planar });
+    t.equal(westMean.properties.bearingAngle, -90, "westward bearing");
+    t.equal(southMean.properties.bearingAngle, 180, "southward bearing");
+    const [westStart, westEnd] = westMean.geometry.coordinates;
+    const [southStart, southEnd] = southMean.geometry.coordinates;
+    t.ok(westEnd[0] < westStart[0], "mean line runs west");
+    t.ok(southEnd[1] < southStart[1], "mean line runs south");
+  }
+  t.end();
+});
+
+test("turf-directional-mean points north when directions cancel out", (t) => {
+  const northAndSouth = lineStrings([
+    [
+      [0, 0],
+      [0, 1],
+    ],
+    [
+      [0, 1],
+      [0, 0],
+    ],
+  ]);
+  const eastAndWest = lineStrings([
+    [
+      [0, 0],
+      [1, 0],
+    ],
+    [
+      [1, 0],
+      [0, 0],
+    ],
+  ]);
+
+  for (const planar of [true, false]) {
+    for (const lines of [northAndSouth, eastAndWest]) {
+      const mean = directionalMean(lines, { planar });
+      t.equal(mean.properties.bearingAngle, 0, "northward bearing");
+    }
+  }
   t.end();
 });
