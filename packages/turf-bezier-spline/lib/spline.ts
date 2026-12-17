@@ -155,7 +155,7 @@ class Spline {
       t = 0;
     }
     if (t > this.duration) {
-      t = this.duration - 1;
+      t = this.duration;
     }
     // t = t-this.delay;
     const t2 = t / this.duration;
