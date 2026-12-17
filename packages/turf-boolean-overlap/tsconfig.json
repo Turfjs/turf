@@ -8,9 +8,6 @@
       "path": "../turf-invariant"
     },
     {
-      "path": "../turf-line-intersect"
-    },
-    {
       "path": "../turf-line-overlap"
     },
     {

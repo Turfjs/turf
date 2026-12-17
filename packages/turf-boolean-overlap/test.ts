@@ -115,6 +115,29 @@ test("turf-boolean-overlap -- geometries", (t) => {
   t.end();
 });
 
+test("turf-boolean-overlap -- shared polygon boundaries", (t) => {
+  const square = (x: number, y: number, size = 1) =>
+    polygon([
+      [
+        [x, y],
+        [x + size, y],
+        [x + size, y + size],
+        [x, y + size],
+        [x, y],
+      ],
+    ]);
+  const a = square(0, 0);
+  const b = square(1, 0);
+  const inner = square(0, 0, 0.5);
+
+  t.false(overlap(a, b), "shared edge");
+  t.false(overlap(a, square(1, 1)), "shared corner");
+  t.false(overlap(a, inner), "contains with shared edges");
+  t.false(overlap(inner, a), "contained with shared edges");
+  t.false(overlap(multiPolygon([a.geometry.coordinates]), b), "MultiPolygon");
+  t.end();
+});
+
 test("turf-boolean-overlap -- throws", (t) => {
   // t.throws(() => overlap(null, line1), /feature1 is required/, 'missing feature1');
   // t.throws(() => overlap(line1, null), /feature2 is required/, 'missing feature2');
