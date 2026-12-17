@@ -51,6 +51,24 @@ test("boolean-point-in-polygon -- featureCollection", function (t) {
   t.end();
 });
 
+test("boolean-point-in-polygon -- polygon with a 3D bounding box", (t) => {
+  const poly = polygon([
+    [
+      [10, 40, 0],
+      [20, 40, 100],
+      [20, 50, 100],
+      [10, 50, 0],
+      [10, 40, 0],
+    ],
+  ]);
+  const inside = point([15, 45]);
+  t.true(booleanPointInPolygon(inside, poly), "inside without a bounding box");
+  poly.bbox = [10, 40, 0, 20, 50, 100];
+  t.true(booleanPointInPolygon(inside, poly), "inside with a 3D bounding box");
+  t.false(booleanPointInPolygon([15, 55], poly), "outside the northern edge");
+  t.end();
+});
+
 test("boolean-point-in-polygon -- poly with hole", function (t) {
   var ptInHole = point([-86.69208526611328, 36.20373274711739]);
   var ptInPoly = point([-86.72229766845702, 36.20258997094334]);
