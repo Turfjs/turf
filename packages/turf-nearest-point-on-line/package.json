@@ -4,6 +4,7 @@
   "description": "Finds the nearest point on a line to a given point",
   "author": "Turf Authors",
   "contributors": [
+    "Aman Boronbaev <@AmanBoronbaev>",
     "Angel Lacret <@alacret>",
     "Emil Junker <@EmilJunker>",
     "Jon Miles <@jonmiles>",
