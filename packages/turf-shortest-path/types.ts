@@ -1,4 +1,10 @@
-import { point, feature, featureCollection, polygon } from "@turf/helpers";
+import {
+  multiPolygon,
+  point,
+  feature,
+  featureCollection,
+  polygon,
+} from "@turf/helpers";
 import { shortestPath } from "./index.js";
 
 const start = point([-5, -6]);
@@ -44,3 +50,17 @@ shortestPath(start, end, {
 shortestPath(start, end, {
   resolution: 1000,
 });
+
+const islands = multiPolygon([
+  [
+    [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+    ],
+  ],
+]);
+shortestPath(start, end, { obstacles: islands });
+shortestPath(start, end, { obstacles: islands.geometry });
+shortestPath(start, end, { obstacles: featureCollection([islands]) });

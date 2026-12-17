@@ -1,42 +1,44 @@
-import {
+import type {
   Polygon,
+  MultiPolygon,
   Feature,
   FeatureCollection,
   LineString,
-  Geometry,
-  Point,
 } from "geojson";
 import { bbox } from "@turf/bbox";
 import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
-import { distance } from "@turf/distance";
-import { transformScale as scale } from "@turf/transform-scale";
-import { cleanCoords } from "@turf/clean-coords";
-import { bboxPolygon } from "@turf/bbox-polygon";
-import { getCoord, getGeom } from "@turf/invariant";
+import { flattenEach } from "@turf/meta";
+import { getCoord } from "@turf/invariant";
 import {
   Coord,
   Units,
-  point,
-  isNumber,
   lineString,
   isObject,
   featureCollection,
-  feature,
+  polygon,
+  lengthToRadians,
 } from "@turf/helpers";
-import { Graph, GridNode, astar } from "./lib/javascript-astar.js";
+import { visibility } from "./lib/visibility.js";
+import { route } from "./lib/route.js";
 
 /**
- * Returns the shortest {@link LineString|path} from {@link Point|start} to {@link Point|end} without colliding with
- * any {@link Feature} in obstacles {@link FeatureCollection}<{@link Polygon}>
+ * Approximates the shortest {@link LineString|path} from {@link Point|start} to {@link Point|end} without colliding with
+ * Polygon or MultiPolygon obstacles.
  *
+ * Uses a local longitude/latitude grid and tests straight GeoJSON segments
+ * against every obstacle boundary, including holes. Touching is blocked.
+ * A coarser resolution can miss narrow passages. Split geometries crossing
+ * the antimeridian before routing.
+ *
+ * @throws {Error} if an endpoint is blocked or no route is found on the grid
  * @function
  * @param {Coord} start point
  * @param {Coord} end point
  * @param {Object} [options={}] optional parameters
- * @param {Polygon|Feature<Polygon>|FeatureCollection<Polygon>} [options.obstacles] areas which path cannot travel
- * @param {Units} [options.units='kilometers'] unit in which resolution & minimum distance will be expressed in; Supports all valid Turf {@link https://turfjs.org/docs/api/types/Units Units}.
- * @param {number} [options.resolution=100] distance between matrix points on which the path will be calculated
- * @returns {Feature<LineString>} shortest path between start and end
+ * @param {Polygon|MultiPolygon|Feature<Polygon|MultiPolygon>|FeatureCollection<Polygon|MultiPolygon>} [options.obstacles] areas which path cannot travel
+ * @param {Units} [options.units='kilometers'] unit in which grid spacing will be expressed in; Supports all valid Turf {@link https://turfjs.org/docs/api/types/Units Units}.
+ * @param {number} [options.resolution=100] approximate grid spacing
+ * @returns {Feature<LineString>} route between start and end
  * @example
  * var start = [-5, -6];
  * var end = [9, -6];
@@ -53,158 +55,46 @@ function shortestPath(
   start: Coord,
   end: Coord,
   options: {
-    obstacles?: Polygon | Feature<Polygon> | FeatureCollection<Polygon>;
+    obstacles?:
+      | Polygon
+      | MultiPolygon
+      | Feature<Polygon | MultiPolygon>
+      | FeatureCollection<Polygon | MultiPolygon>;
     units?: Units;
     resolution?: number;
   } = {}
 ): Feature<LineString> {
-  // Optional parameters
-  options = options || {};
   if (!isObject(options)) throw new Error("options is invalid");
-  let obstacles = options.obstacles || featureCollection([]);
-  let resolution = options.resolution || 100;
-
-  // validation
   if (!start) throw new Error("start is required");
   if (!end) throw new Error("end is required");
-  if (resolution && (!isNumber(resolution) || resolution <= 0))
+  const { resolution = 100, obstacles } = options;
+  if (!Number.isFinite(resolution) || resolution <= 0)
     throw new Error("options.resolution must be a number, greater than 0");
 
-  // Normalize Inputs
-  const startCoord = getCoord(start);
-  const endCoord = getCoord(end);
-  start = point(startCoord);
-  end = point(endCoord);
+  const from = getCoord(start);
+  const to = getCoord(end);
+  if (!obstacles) return lineString([from, to]);
 
-  // Handle obstacles
-  if (obstacles.type === "FeatureCollection") {
-    if (obstacles.features.length === 0) {
-      return lineString([startCoord, endCoord]);
+  // Normalise without mutating the caller or trusting cached bounding boxes.
+  const polygons = featureCollection<Polygon>([]);
+  flattenEach(obstacles, ({ geometry }) => {
+    if (geometry?.type !== "Polygon") throw new Error("invalid obstacles");
+    const obstacle = polygon(geometry.coordinates);
+    if (
+      booleanPointInPolygon(from, obstacle) ||
+      booleanPointInPolygon(to, obstacle)
+    ) {
+      throw new Error("Start or end is inside or on an obstacle");
     }
-  } else if (
-    obstacles.type === "Feature" &&
-    obstacles.geometry.type === "Polygon"
-  ) {
-    obstacles = featureCollection([obstacles]);
-  } else if (obstacles.type === "Polygon") {
-    obstacles = featureCollection([feature(getGeom(obstacles))]);
-  } else {
-    throw new Error("invalid obstacles");
-  }
-
-  // define path grid area
-  const collection: FeatureCollection<Geometry> = obstacles;
-  collection.features.push(start);
-  collection.features.push(end);
-  const box = bbox(scale(bboxPolygon(bbox(collection)), 1.15)); // extend 15%
-  const [west, south, east, north] = box;
-
-  collection.features.pop();
-  collection.features.pop();
-
-  const columnsWithFraction =
-    distance([west, south], [east, south], options) / resolution;
-  const cellWidth = (east - west) / columnsWithFraction;
-
-  const rowsWithFraction =
-    distance([west, south], [west, north], options) / resolution;
-  const cellHeight = (north - south) / rowsWithFraction;
-
-  // adjust origin of the grid
-  const deltaX = ((columnsWithFraction % 1) * cellWidth) / 2;
-  const deltaY = ((rowsWithFraction % 1) * cellHeight) / 2;
-
-  // loop through points only once to speed up process
-  // define matrix grid for A-star algorithm
-  const pointMatrix: string[][] = [];
-  const matrix: number[][] = [];
-
-  let closestToStart: { x: number; y: number };
-  let closestToEnd: { x: number; y: number };
-  let minDistStart = Infinity;
-  let minDistEnd = Infinity;
-  let currentY = north - deltaY;
-  let r = 0;
-  while (currentY >= south) {
-    // var currentY = south + deltaY;
-    const matrixRow = [];
-    const pointMatrixRow = [];
-    let currentX = west + deltaX;
-    let c = 0;
-    while (currentX <= east) {
-      const pt = point([currentX, currentY]);
-      const isInsideObstacle = isInside(pt, obstacles);
-      // feed obstacles matrix
-      matrixRow.push(isInsideObstacle ? 0 : 1); // with javascript-astar
-      // matrixRow.push(isInsideObstacle ? 1 : 0); // with astar-andrea
-      // map point's coords
-      pointMatrixRow.push(currentX + "|" + currentY);
-      // set closest points
-      const distStart = distance(pt, start);
-      // if (distStart < minDistStart) {
-      if (!isInsideObstacle && distStart < minDistStart) {
-        minDistStart = distStart;
-        closestToStart = { x: c, y: r };
-      }
-      const distEnd = distance(pt, end);
-      // if (distEnd < minDistEnd) {
-      if (!isInsideObstacle && distEnd < minDistEnd) {
-        minDistEnd = distEnd;
-        closestToEnd = { x: c, y: r };
-      }
-      currentX += cellWidth;
-      c++;
-    }
-    matrix.push(matrixRow);
-    pointMatrix.push(pointMatrixRow);
-    currentY -= cellHeight;
-    r++;
-  }
-
-  // find path on matrix grid
-
-  // javascript-astar ----------------------
-  const graph = new Graph(matrix, { diagonal: true });
-  const startOnMatrix = graph.grid[closestToStart!.y][closestToStart!.x];
-  const endOnMatrix = graph.grid[closestToEnd!.y][closestToEnd!.x];
-  const result: GridNode[] = astar.search(graph, startOnMatrix, endOnMatrix);
-
-  const path = [startCoord];
-  result.forEach(function (coord) {
-    const coords = pointMatrix[coord.x][coord.y].split("|");
-    path.push([+coords[0], +coords[1]]); // make sure coords are numbers
+    polygons.features.push(obstacle);
   });
-  path.push(endCoord);
-  // ---------------------------------------
 
-  // astar-andrea ------------------------
-  // var result = aStar(matrix, [closestToStart.x, closestToStart.y], [closestToEnd.x, closestToEnd.y], 'DiagonalFree');
-  // var path = [start.geometry.coordinates];
-  // result.forEach(function (coord) {
-  //     var coords = pointMatrix[coord[1]][coord[0]].split('|');
-  //     path.push([+coords[0], +coords[1]]); // make sure coords are numbers
-  // });
-  // path.push(end.geometry.coordinates);
-  // ---------------------------------------
-
-  return cleanCoords(lineString(path));
-}
-
-/**
- * Checks if Point is inside any of the Polygons
- *
- * @private
- * @param {Feature<Point>} pt to check
- * @param {FeatureCollection<Polygon>} polygons features
- * @returns {boolean} if inside or not
- */
-function isInside(pt: Feature<Point>, polygons: FeatureCollection<Polygon>) {
-  for (let i = 0; i < polygons.features.length; i++) {
-    if (booleanPointInPolygon(pt, polygons.features[i])) {
-      return true;
-    }
-  }
-  return false;
+  const visible = visibility(polygons);
+  if (visible(from, to)) return lineString([from, to]);
+  const step = (lengthToRadians(resolution, options.units) * 180) / Math.PI;
+  return lineString(
+    route(from, to, bbox(polygons, { recompute: true }), step, visible)
+  );
 }
 
 export { shortestPath };
