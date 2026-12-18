@@ -63,9 +63,11 @@ test("turf-line-chunk: longer", (t) => {
 
 test("turf-line-chunk: reverse", (t) => {
   for (let { filename, geojson } of fixtures) {
+    const before = structuredClone(geojson);
     const chunked = colorize(
       truncate(lineChunk(geojson, 5, { units: "miles", reverse: true }))
     );
+    t.deepEqual(geojson, before, `${filename} should not mutate`);
     filename = filename.replace(".geojson", ".reverse.geojson");
     if (process.env.REGEN)
       writeJsonFileSync(directories.out + filename, chunked);
