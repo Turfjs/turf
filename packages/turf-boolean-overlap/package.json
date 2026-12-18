@@ -5,7 +5,8 @@
   "author": "Turf Authors",
   "contributors": [
     "Tim Channell <@tcql>",
-    "Stefano Borghi <@stebogit>"
+    "Stefano Borghi <@stebogit>",
+    "Jet <@setjet>"
   ],
   "license": "MIT",
   "bugs": {
@@ -61,7 +62,6 @@
     "@turf/helpers": "workspace:*",
     "@turf/invariant": "workspace:*",
     "@turf/line-intersect": "workspace:*",
-    "@turf/line-overlap": "workspace:*",
     "@turf/meta": "workspace:*",
     "@types/geojson": "catalog:",
     "geojson-equality-ts": "^1.0.2"
