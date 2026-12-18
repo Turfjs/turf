@@ -1,6 +1,6 @@
 {
   "name": "@turf/meta",
-  "version": "7.5.0",
+  "version": "7.5.1",
   "description": "Provides tools for iterating over and manipulating GeoJSON objects.",
   "author": "Turf Authors",
   "contributors": [
