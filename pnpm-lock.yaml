@@ -1297,9 +1297,6 @@ importers:
       '@turf/line-intersect':
         specifier: workspace:*
         version: link:../turf-line-intersect
-      '@turf/line-overlap':
-        specifier: workspace:*
-        version: link:../turf-line-overlap
       '@turf/meta':
         specifier: workspace:*
         version: link:../turf-meta
