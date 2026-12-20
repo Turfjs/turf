@@ -437,7 +437,7 @@ function lineInPolyStatus(
 
 /**
  * Is Polygon2 in Polygon1
- * Only takes into account outer rings
+ * Check the candidate's boundary and the container's holes.
  *
  * @private
  * @param {Geometry|Feature<Polygon>} feature1 Polygon1
@@ -492,7 +492,54 @@ function isPolyInPoly(
       }
     }
   }
+  // The candidate's boundary never enters a hole, but its interior can
+  // cover one completely, even when the two boundaries coincide (#2595).
+  // Since no edge crosses the hole's interior, one point there is enough.
+  for (let i = 1; i < poly1.coordinates.length; i++) {
+    const point = ringInteriorPoint(poly1.coordinates[i]);
+    if (
+      point &&
+      booleanPointInPolygon(point, feature2, { ignoreBoundary: true })
+    ) {
+      return false;
+    }
+  }
   return true;
+}
+
+function ringInteriorPoint(ring: Position[]): Position | undefined {
+  // Pick a horizontal cut near the middle, between consecutive vertex
+  // heights so it cannot touch a vertex or run along an edge.
+  let low = Infinity;
+  let high = -Infinity;
+  for (const [, y] of ring) {
+    low = Math.min(low, y);
+    high = Math.max(high, y);
+  }
+  const middle = (low + high) / 2;
+  for (const [, y] of ring) {
+    if (y <= middle) low = Math.max(low, y);
+    else high = Math.min(high, y);
+  }
+  const y = (low + high) / 2;
+
+  // Even for a concave ring the first crossing enters the interior and
+  // the next one leaves it.
+  let left = Infinity;
+  let right = Infinity;
+  for (let i = 1; i < ring.length; i++) {
+    const [x1, y1] = ring[i - 1];
+    const [x2, y2] = ring[i];
+    if (y <= Math.min(y1, y2) || y >= Math.max(y1, y2)) continue;
+    const x = x1 + ((y - y1) * (x2 - x1)) / (y2 - y1);
+    if (x < left) {
+      right = left;
+      left = x;
+    } else if (x < right) {
+      right = x;
+    }
+  }
+  if (right < Infinity) return [(left + right) / 2, y];
 }
 
 // Distance under which a point is treated as lying on a polygon boundary,
