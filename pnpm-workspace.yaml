@@ -7,7 +7,7 @@ allowBuilds:
 
 catalog:
   "@types/benchmark": ^2.1.5
-  "@types/geojson": ^7946.0.10
+  "@types/geojson": ^7946.0.16
   "@types/tape": ^5.8.1
   benchmark: ^2.1.4
   tape: ^5.11.0

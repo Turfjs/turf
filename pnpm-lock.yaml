@@ -187,7 +187,7 @@ catalogs:
       specifier: ^2.1.5
       version: 2.1.5
     '@types/geojson':
-      specifier: ^7946.0.10
+      specifier: ^7946.0.16
       version: 7946.0.16
     '@types/tape':
       specifier: ^5.8.1

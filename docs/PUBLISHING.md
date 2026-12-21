@@ -46,9 +46,10 @@ Run the following release commands, replacing `7.0.0` with your version number:
 
 - Push the release branch and the release tag.
   - `git push origin release-7.0.0 --follow-tags`
-  - Pushing the tag will trigger the Github [release](https://github.com/Turfjs/turf/blob/master/.github/workflows/release.yml) action which you can view the status of at - https://github.com/Turfjs/turf/actions.  If successful, a new [version](https://www.npmjs.com/package/@turf/turf?activeTab=versions) of all turf packages will have been published on NPM.
+  - Pushing the tag will trigger the Github [release](https://github.com/Turfjs/turf/blob/master/.github/workflows/release.yml) action which you can view the status of at - https://github.com/Turfjs/turf/actions.  If successful, a new [version](https://www.npmjs.com/package/@turf/turf?activeTab=versions) of all turf packages will have been staged on NPM.
 
 - If the release action was not successful
+  - On the NPM website, reject the staged packages in batches
   - commit any changes to master to fix it.
     - Make a [prerelease](#prerelease) if helpful to make sure the release action is successful.
   - Then reset by deleting your tag and branch locally and remotely.
@@ -65,6 +66,7 @@ Run the following release commands, replacing `7.0.0` with your version number:
   - Here is an example PR - https://github.com/Turfjs/turf/pull/2615.
   - Get approval for the release PR, then "Squash and merge" it.
     - Do not delete this branch in Github after merging, the release tag points to it.  If you do, click "Restore branch" at the bottom of the merged PR.
+  - On the NPM website, review and approve the staged packages (it will require multiple batches)
 
 #### Follow-on steps
 - As part of the release action, a draft Github release will have been created at https://github.com/Turfjs/turf/releases with an auto-generated changelog.

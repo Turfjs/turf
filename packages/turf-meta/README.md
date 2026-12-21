@@ -24,7 +24,7 @@ Iterate over coordinates in any GeoJSON object, similar to Array.forEach()
 
 ### Parameters
 
-*   `geojson` **[GeoJSON][4]** any GeoJSON object, nested GeometryCollections are not supported
+*   `geojson` **[GeoJSON][4]** any GeoJSON object, nested GeometryCollections are not supported. Features with null geometries are skipped entirely.
 *   `callback` **[coordEachCallback][5]** a method that takes (currentCoord, coordIndex, featureIndex, multiFeatureIndex)
 *   `excludeWrapCoord` **[boolean][6]** whether or not to include the final coordinate of LinearRings that wraps the ring in its iteration. (optional, default `false`)
 
@@ -227,7 +227,7 @@ Array.forEach.
 
 ### Parameters
 
-*   `geojson` **([FeatureCollection][10] | [Feature][9])** any GeoJSON Feature or FeatureCollection
+*   `geojson` **([FeatureCollection][10] | [Feature][9])** any GeoJSON Feature or FeatureCollection. Features with null geometries will be passed to the callback.
 *   `callback` **[featureEachCallback][14]** a method that takes (currentFeature, featureIndex)
 
 ### Examples

@@ -34,7 +34,7 @@ import type { AllGeoJSON, Lines, Id } from "@turf/helpers";
  * Iterate over coordinates in any GeoJSON object, similar to Array.forEach()
  *
  * @function
- * @param {GeoJSON} geojson any GeoJSON object, nested GeometryCollections are not supported
+ * @param {GeoJSON} geojson any GeoJSON object, nested GeometryCollections are not supported. Features with null geometries are skipped entirely.
  * @param {coordEachCallback} callback a method that takes (currentCoord, coordIndex, featureIndex, multiFeatureIndex)
  * @param {boolean} [excludeWrapCoord=false] whether or not to include the final coordinate of LinearRings that wraps the ring in its iteration.
  * @returns {false|void} Returns false if callback returned false
@@ -53,7 +53,7 @@ import type { AllGeoJSON, Lines, Id } from "@turf/helpers";
  * });
  */
 function coordEach(
-  geojson: GeoJSON,
+  geojson: GeoJSON<Geometry | null>,
   callback: (
     currentCoord: Position,
     coordIndex: number,
@@ -93,7 +93,7 @@ function coordEach(
           : geojson;
 
     // Handles null Geometry -- Skips this geometry
-    // This can happen with a Feature that contains a null Geometry, which is spec-compliant but not part of @types/geojson
+    // This can happen with a Feature that contains a null Geometry
     if (geometryMaybeCollection === null) continue;
 
     const stopG =
@@ -349,7 +349,8 @@ function coordReduce<Reducer>(
  * });
  */
 function propEach<Props extends GeoJsonProperties>(
-  geojson: Feature<Geometry, Props> | FeatureCollection<Geometry, Props>,
+  geojson:
+    Feature<Geometry | null, Props> | FeatureCollection<Geometry | null, Props>,
   callback: (currentProperties: Props, featureIndex: number) => false | void
 ): void {
   switch (geojson.type) {
@@ -446,7 +447,7 @@ function propReduce<Reducer, P extends GeoJsonProperties = GeoJsonProperties>(
  * Array.forEach.
  *
  * @function
- * @param {FeatureCollection|Feature} geojson any GeoJSON Feature or FeatureCollection
+ * @param {FeatureCollection|Feature} geojson any GeoJSON Feature or FeatureCollection. Features with null geometries will be passed to the callback.
  * @param {featureEachCallback} callback a method that takes (currentFeature, featureIndex)
  * @returns {void}
  * @example
@@ -461,7 +462,7 @@ function propReduce<Reducer, P extends GeoJsonProperties = GeoJsonProperties>(
  * });
  */
 function featureEach<
-  G extends GeometryObject,
+  G extends Geometry | null,
   P extends GeoJsonProperties = GeoJsonProperties,
 >(
   geojson: Feature<G, P> | FeatureCollection<G, P>,
