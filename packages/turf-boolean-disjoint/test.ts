@@ -232,6 +232,10 @@ test("turf-boolean-disjoint with a repeated vertex", (t) => {
   t.true(disjoint(distant, line), "point as the first argument");
   t.true(disjoint(line, parallel), "separate lines sharing a longitude");
   t.true(disjoint(parallel, line), "lines in reverse order");
+  t.true(
+    disjoint(collapsed, point([0, 5])),
+    "distant point on the same longitude as a zero-length line"
+  );
   t.false(
     disjoint(collapsed, point([0, 0])),
     "point at the only position of a zero-length line"
