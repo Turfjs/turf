@@ -206,6 +206,10 @@ function isPointOnLineSegment(
   const dyc = pt[1] - lineSegmentStart[1];
   const dxl = lineSegmentEnd[0] - lineSegmentStart[0];
   const dyl = lineSegmentEnd[1] - lineSegmentStart[1];
+  // A zero-length segment has no dominant axis to check below.
+  if (dxl === 0 && dyl === 0) {
+    return compareCoords(lineSegmentStart, pt);
+  }
   const cross = dxc * dyl - dyc * dxl;
   if (cross !== 0) {
     return false;
