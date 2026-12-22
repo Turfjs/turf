@@ -67,7 +67,13 @@ test("unkink-polygon preserves interior rings of a simple polygon", (t) => {
   ];
   for (const innerRing of [hole, hole.slice().reverse()]) {
     const feature = polygon([shell, innerRing, otherHole], { name: "parcel" });
-    t.deepEqual(unkinkPolygon(feature).features, [feature]);
+    const { features } = unkinkPolygon(feature);
+    t.deepEqual(
+      features.map((item) => item.geometry.coordinates.length),
+      [3],
+      "one polygon with an outer ring and two holes"
+    );
+    t.deepEqual(features, [feature]);
   }
   t.end();
 });
