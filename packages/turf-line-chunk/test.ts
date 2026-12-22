@@ -92,6 +92,17 @@ test("turf-line-chunk: Support Geometry Objects", (t) => {
   t.end();
 });
 
+test("turf-line-chunk: repeated reverse calls", (t) => {
+  const route = lineString([
+    [0, 0],
+    [0, 0.4],
+  ]);
+  const options = { units: "miles" as const, reverse: true };
+  const first = lineChunk(route, 10, options);
+  t.deepEqual(lineChunk(route, 10, options), first, "same chunks on repeat");
+  t.end();
+});
+
 test("turf-line-chunk: Prevent input mutation", (t) => {
   const line = lineString([
     [11, 0],
