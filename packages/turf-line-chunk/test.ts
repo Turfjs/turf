@@ -63,9 +63,11 @@ test("turf-line-chunk: longer", (t) => {
 
 test("turf-line-chunk: reverse", (t) => {
   for (let { filename, geojson } of fixtures) {
+    const before = structuredClone(geojson);
     const chunked = colorize(
       truncate(lineChunk(geojson, 5, { units: "miles", reverse: true }))
     );
+    t.deepEqual(geojson, before, `${filename} should not mutate`);
     filename = filename.replace(".geojson", ".reverse.geojson");
     if (process.env.REGEN)
       writeJsonFileSync(directories.out + filename, chunked);
@@ -87,6 +89,17 @@ test("turf-line-chunk: Support Geometry Objects", (t) => {
     [11, 0],
   ]);
   t.assert(lineChunk(line.geometry, 10), "support geometry objects");
+  t.end();
+});
+
+test("turf-line-chunk: repeated reverse calls", (t) => {
+  const route = lineString([
+    [0, 0],
+    [0, 0.4],
+  ]);
+  const options = { units: "miles" as const, reverse: true };
+  const first = lineChunk(route, 10, options);
+  t.deepEqual(lineChunk(route, 10, options), first, "same chunks on repeat");
   t.end();
 });
 
