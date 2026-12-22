@@ -66,6 +66,7 @@ test("boolean-point-in-polygon -- polygon with a 3D bounding box", (t) => {
   poly.bbox = [10, 40, 0, 20, 50, 100];
   t.true(booleanPointInPolygon(inside, poly), "inside with a 3D bounding box");
   t.false(booleanPointInPolygon([15, 55], poly), "outside the northern edge");
+  t.false(booleanPointInPolygon([25, 45], poly), "outside the eastern edge");
   t.end();
 });
 
