@@ -113,7 +113,15 @@ function standardDeviationalEllipse(
   const bigA = xDeviationSquaredSum - yDeviationSquaredSum;
   const bigB = Math.sqrt(Math.pow(bigA, 2) + 4 * Math.pow(xyDeviationSum, 2));
   const bigC = 2 * xyDeviationSum;
-  const theta = Math.atan((bigA + bigB) / bigC);
+  // With no xy covariance the rotation formula divides by zero. When the y
+  // variance is at least the x variance that is 0/0 (NaN), even though the
+  // limit as the covariance approaches zero is an unrotated ellipse; use
+  // that limit. (When x variance dominates, the existing formula already
+  // yields +/-90 degrees via the infinite slope.)
+  const theta =
+    xyDeviationSum === 0 && yDeviationSquaredSum >= xDeviationSquaredSum
+      ? 0
+      : Math.atan((bigA + bigB) / bigC);
   const thetaDeg = (theta * 180) / Math.PI;
 
   // Calculate axes:
