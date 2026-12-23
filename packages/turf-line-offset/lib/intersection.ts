@@ -101,7 +101,11 @@ function intersectSegments(
 function isParallel(a: [number, number][], b: [number, number][]): boolean {
   var r = ab(a);
   var s = ab(b);
-  return crossProduct(r, s) === 0;
+  // Offsetting can introduce roundoff in parallel directions. Scale the
+  // tolerance by both lengths so it measures the sine of the angle.
+  return (
+    Math.abs(crossProduct(r, s)) <= 1e-12 * Math.hypot(...r) * Math.hypot(...s)
+  );
 }
 
 /**

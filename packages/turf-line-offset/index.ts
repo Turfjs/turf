@@ -1,6 +1,7 @@
 import { flattenEach } from "@turf/meta";
 import { getCoords, getType } from "@turf/invariant";
 import {
+  degreesToRadians,
   isObject,
   lineString,
   multiLineString,
@@ -132,18 +133,21 @@ function processSegment(
   point2: [number, number],
   offset: number
 ): [[number, number], [number, number]] {
-  var L = Math.sqrt(
-    (point1[0] - point2[0]) * (point1[0] - point2[0]) +
-      (point1[1] - point2[1]) * (point1[1] - point2[1])
-  );
+  // Scale longitude to the same local distance scale as latitude.
+  const cosLat = Math.cos(degreesToRadians((point1[1] + point2[1]) / 2));
+  const dx = (point2[0] - point1[0]) * cosLat;
+  const dy = point2[1] - point1[1];
+  const length = Math.hypot(dx, dy);
+  if (cosLat < Number.EPSILON || length === 0) {
+    return [[...point1], [...point2]];
+  }
 
-  var out1x = point1[0] + (offset * (point2[1] - point1[1])) / L;
-  var out2x = point2[0] + (offset * (point2[1] - point1[1])) / L;
-  var out1y = point1[1] + (offset * (point1[0] - point2[0])) / L;
-  var out2y = point2[1] + (offset * (point1[0] - point2[0])) / L;
+  // Rotate clockwise for a positive offset, then convert back to degrees.
+  const offsetLon = (offset * dy) / length / cosLat;
+  const offsetLat = (-offset * dx) / length;
   return [
-    [out1x, out1y],
-    [out2x, out2y],
+    [point1[0] + offsetLon, point1[1] + offsetLat],
+    [point2[0] + offsetLon, point2[1] + offsetLat],
   ];
 }
 
