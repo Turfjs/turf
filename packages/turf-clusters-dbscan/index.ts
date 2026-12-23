@@ -89,9 +89,6 @@ function clustersDbscan(
   // Keeps track of whether a point has been visited or not.
   var visited = points.features.map((_) => false);
 
-  // Keeps track of whether a point is assigned to a cluster or not.
-  var assigned = points.features.map((_) => false);
-
   // Keeps track of whether a point is noise|edge or not.
   var isnoise = points.features.map((_) => false);
 
@@ -137,34 +134,44 @@ function clustersDbscan(
 
     // Calculate the bounding box for the region query
     const bbox = { minX, minY, maxX, maxY };
+    let count = 0;
     return (tree.search(bbox) as ReadonlyArray<IndexedPoint>).filter(
       (neighbor) => {
         const neighborIndex = neighbor.index;
+        // Assigned points count toward minPoints. After that threshold,
+        // only unassigned points can extend the cluster.
+        if (count >= minPoints && clusterIds[neighborIndex] !== -1)
+          return false;
         const neighborPoint = points.features[neighborIndex];
         const distanceToNeighbor = distance(point, neighborPoint, {
           units: options.units,
         });
-        return distanceToNeighbor <= maxDistance;
+        const inRange = distanceToNeighbor <= maxDistance;
+        if (inRange) count++;
+        return inRange;
       }
     );
   };
 
   // Function to expand a cluster
   const expandCluster = (clusteredId: number, neighbors: IndexedPoint[]) => {
-    for (var i = 0; i < neighbors.length; i++) {
-      var neighbor = neighbors[i];
-      const neighborIndex = neighbor.index;
-      if (!visited[neighborIndex]) {
-        visited[neighborIndex] = true;
-        const nextNeighbors = regionQuery(neighborIndex);
-        if (nextNeighbors.length >= minPoints) {
-          neighbors.push(...nextNeighbors);
-        }
+    const queue: number[] = [];
+    const enqueue = (candidates: IndexedPoint[]) => {
+      for (const { index } of candidates) {
+        // Assign on discovery so overlapping neighborhoods queue each point once.
+        if (clusterIds[index] !== -1) continue;
+        clusterIds[index] = clusteredId;
+        queue.push(index);
       }
-      if (!assigned[neighborIndex]) {
-        assigned[neighborIndex] = true;
-        clusterIds[neighborIndex] = clusteredId;
-      }
+    };
+
+    enqueue(neighbors);
+    for (let i = 0; i < queue.length; i++) {
+      const index = queue[i];
+      if (visited[index]) continue;
+      visited[index] = true;
+      const nextNeighbors = regionQuery(index);
+      if (nextNeighbors.length >= minPoints) enqueue(nextNeighbors);
     }
   };
 
