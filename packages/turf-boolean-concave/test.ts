@@ -46,3 +46,45 @@ test("isConcave -- Geometry types", (t) => {
 
   t.end();
 });
+
+test("isConcave -- collinear vertices", (t) => {
+  // A convex ring stays convex when an edge contains a collinear vertex,
+  // regardless of the ring orientation.
+  const counterClockwise = polygon([
+    [
+      [0, 0],
+      [0.5, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [0, 0],
+    ],
+  ]);
+  const clockwise = polygon([
+    [
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [1, 0],
+      [0.5, 0],
+      [0, 0],
+    ],
+  ]);
+  t.equal(isConcave(counterClockwise), false, "counter-clockwise convex");
+  t.equal(isConcave(clockwise), false, "clockwise convex");
+
+  const concave = polygon([
+    [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [1, 1],
+      [2, 2],
+      [0, 2],
+      [0, 0],
+    ],
+  ]);
+  t.equal(isConcave(concave), true, "concave with a collinear vertex");
+
+  t.end();
+});

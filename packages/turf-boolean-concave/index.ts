@@ -20,7 +20,7 @@ function booleanConcave(polygon: Feature<Polygon> | Polygon) {
     return false;
   }
 
-  let sign = false;
+  let sign: boolean | undefined;
   const n = coords[0].length - 1;
   for (let i = 0; i < n; i++) {
     const dx1 = coords[0][(i + 2) % n][0] - coords[0][(i + 1) % n][0];
@@ -28,7 +28,12 @@ function booleanConcave(polygon: Feature<Polygon> | Polygon) {
     const dx2 = coords[0][i][0] - coords[0][(i + 1) % n][0];
     const dy2 = coords[0][i][1] - coords[0][(i + 1) % n][1];
     const zcrossproduct = dx1 * dy2 - dy1 * dx2;
-    if (i === 0) {
+    // Collinear vertices lie on a straight edge and say nothing about
+    // concavity, so they must not set or contradict the sign.
+    if (zcrossproduct === 0) {
+      continue;
+    }
+    if (sign === undefined) {
       sign = zcrossproduct > 0;
     } else if (sign !== zcrossproduct > 0) {
       return true;
