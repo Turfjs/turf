@@ -5,7 +5,12 @@ import { fileURLToPath } from "url";
 import { loadJsonFileSync } from "load-json-file";
 import { writeJsonFileSync } from "write-json-file";
 import { truncate } from "@turf/truncate";
-import { featureCollection, lineString } from "@turf/helpers";
+import {
+  degreesToRadians,
+  featureCollection,
+  lineString,
+  radiansToLength,
+} from "@turf/helpers";
 import { lineOffset } from "./index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,6 +51,65 @@ test("turf-line-offset", (t) => {
       name
     );
   });
+  t.end();
+});
+
+function haversineKm(from: number[], to: number[]) {
+  const dLat = degreesToRadians(to[1] - from[1]);
+  const dLon = degreesToRadians(to[0] - from[0]);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(degreesToRadians(from[1])) *
+      Math.cos(degreesToRadians(to[1])) *
+      Math.sin(dLon / 2) ** 2;
+  return radiansToLength(2 * Math.asin(Math.sqrt(a)));
+}
+
+test("turf-line-offset - distance and direction (#1838)", (t) => {
+  function checkOffset(
+    name: string,
+    start: number[],
+    end: number[],
+    offset = 1
+  ) {
+    const line = lineString([start, end]);
+    const parallel = lineOffset(line, offset).geometry.coordinates;
+    const dx = end[0] - start[0];
+    const dy = end[1] - start[1];
+    line.geometry.coordinates.forEach((point, i) => {
+      const km = haversineKm(point, parallel[i]);
+      t.ok(
+        Math.abs(km - Math.abs(offset)) < 0.01,
+        `${name} endpoint ${i} is ${km} km away`
+      );
+      // Positive offsets are to the right of the directed segment.
+      const cross =
+        dx * (parallel[i][1] - point[1]) - dy * (parallel[i][0] - point[0]);
+      t.ok(cross * offset < 0, `${name} endpoint ${i} is on the correct side`);
+    });
+  }
+
+  checkOffset("Brussels", [4.35, 50.845], [4.347, 50.85]);
+  checkOffset("Brussels negative", [4.35, 50.845], [4.347, 50.85], -1);
+  checkOffset("north at 60°N", [10, 60], [10, 60.01]);
+  checkOffset("east at 60°N", [10, 60], [10.02, 60]);
+  checkOffset("north at equator", [0, 0], [0, 0.01]);
+  t.end();
+});
+
+test("turf-line-offset - degenerate and polar segments", (t) => {
+  for (const coords of [
+    [
+      [10, 60],
+      [10, 60],
+    ],
+    [
+      [10, 90],
+      [20, 90],
+    ],
+  ]) {
+    t.deepEqual(lineOffset(lineString(coords), 1).geometry.coordinates, coords);
+  }
   t.end();
 });
 
