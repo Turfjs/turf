@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Takes a FeatureCollection and returns a FeatureCollection with given number of features at random.",
   "author": "Turf Authors",
+  "contributors": [
+    "baimocn <@baimocn>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
