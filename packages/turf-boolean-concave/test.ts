@@ -46,3 +46,20 @@ test("isConcave -- Geometry types", (t) => {
 
   t.end();
 });
+
+test("isConcave -- collinear vertices", (t) => {
+  // Square with an extra vertex halfway along one side
+  const ring = [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 2],
+    [0, 2],
+    [0, 0],
+  ];
+
+  t.equal(isConcave(polygon([ring])), false, "counterclockwise");
+  t.equal(isConcave(polygon([ring.slice().reverse()])), false, "clockwise");
+
+  t.end();
+});
