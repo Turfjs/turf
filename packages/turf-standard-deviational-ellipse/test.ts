@@ -5,10 +5,73 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { loadJsonFileSync } from "load-json-file";
 import { writeJsonFileSync } from "write-json-file";
-import { featureCollection } from "@turf/helpers";
+import { featureCollection, point } from "@turf/helpers";
 import { standardDeviationalEllipse } from "./index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+test("standardDeviationalEllipse with zero xy covariance", (t) => {
+  // Corners of a rectangle have no x/y covariance, so the rotation formula
+  // divides by zero. A taller-than-wide distribution used to produce a NaN
+  // angle and throw from @turf/ellipse instead of returning an ellipse.
+  const taller = standardDeviationalEllipse(
+    featureCollection([
+      point([0, 0]),
+      point([1, 0]),
+      point([0, 4]),
+      point([1, 4]),
+    ])
+  );
+  const tallerProps = taller.properties!.standardDeviationalEllipse;
+  t.equal(tallerProps.angle, 0, "taller rectangle is not rotated");
+  t.ok(
+    Math.abs(tallerProps.semiMajorAxis - Math.SQRT1_2) < 1e-12,
+    "taller rectangle x axis"
+  );
+  t.ok(
+    Math.abs(tallerProps.semiMinorAxis - 2 * Math.SQRT2) < 1e-12,
+    "taller rectangle y axis"
+  );
+  t.ok(
+    taller.geometry.coordinates[0].every(
+      (coord) => Number.isFinite(coord[0]) && Number.isFinite(coord[1])
+    ),
+    "taller rectangle coordinates are finite"
+  );
+
+  // An isotropic distribution (equal x and y variance, no covariance) also
+  // divided 0 by 0; it should return an unrotated circle.
+  const square = standardDeviationalEllipse(
+    featureCollection([
+      point([0, 0]),
+      point([1, 0]),
+      point([0, 1]),
+      point([1, 1]),
+    ])
+  );
+  const squareProps = square.properties!.standardDeviationalEllipse;
+  t.equal(squareProps.angle, 0, "square is not rotated");
+  t.ok(
+    Math.abs(squareProps.semiMajorAxis - squareProps.semiMinorAxis) < 1e-12,
+    "square axes are equal"
+  );
+
+  // Wider than tall already worked via the infinite-slope limit; guard it.
+  const wider = standardDeviationalEllipse(
+    featureCollection([
+      point([0, 0]),
+      point([4, 0]),
+      point([0, 1]),
+      point([4, 1]),
+    ])
+  );
+  t.equal(
+    wider.properties!.standardDeviationalEllipse.angle,
+    90,
+    "wider rectangle keeps its existing rotation"
+  );
+  t.end();
+});
 
 test("turf-standard-deviational-ellipse", (t) => {
   glob
