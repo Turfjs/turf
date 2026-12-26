@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Calculates a point along a line at a specific distance",
   "author": "Turf Authors",
+  "contributors": [
+    "PatatePatatePatate <@PatatePatatePatate>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
