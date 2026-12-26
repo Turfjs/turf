@@ -4,7 +4,8 @@
   "description": "Returns a cloned copy of the passed GeoJSON Object, including possible 'Foreign Members'.",
   "author": "Turf Authors",
   "contributors": [
-    "Denis Carriere <@DenisCarriere>"
+    "Denis Carriere <@DenisCarriere>",
+    "Minho Yoo <@irontaek>"
   ],
   "license": "MIT",
   "bugs": {

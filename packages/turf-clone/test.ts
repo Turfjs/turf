@@ -236,6 +236,15 @@ test("turf-clone -- Preserve Foreign Members -- FeatureCollection", (t) => {
   t.end();
 });
 
+test("turf-clone -- nested feature property arrays", (t) => {
+  const pt = point([0, 20], { stops: [{ times: [[1, 2], null] }] });
+  const copy = clone(pt);
+  t.deepEqual(copy.properties, pt.properties);
+  copy.properties.stops[0].times[0][0] = 9;
+  t.equal(pt.properties.stops[0].times[0][0], 1);
+  t.end();
+});
+
 test("turf-clone -- Preserve all properties -- Feature", (t) => {
   const id = 12345;
   const bbox = [0, 20, 0, 20];

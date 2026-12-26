@@ -79,25 +79,16 @@ function cloneProperties(properties: GeoJsonProperties) {
     return cloned;
   }
   Object.keys(properties).forEach((key) => {
-    const value = properties[key];
-    if (typeof value === "object") {
-      if (value === null) {
-        // handle null
-        cloned[key] = null;
-      } else if (Array.isArray(value)) {
-        // handle Array
-        cloned[key] = value.map((item) => {
-          return item;
-        });
-      } else {
-        // handle generic Object
-        cloned[key] = cloneProperties(value);
-      }
-    } else {
-      cloned[key] = value;
-    }
+    cloned[key] = cloneProperty(properties[key]);
   });
   return cloned;
+}
+
+function cloneProperty(value: any): any {
+  if (Array.isArray(value)) return value.map(cloneProperty);
+  if (value !== null && typeof value === "object")
+    return cloneProperties(value);
+  return value;
 }
 
 /**
