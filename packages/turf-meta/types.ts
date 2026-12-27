@@ -1,4 +1,4 @@
-import { Point, LineString, Polygon, Feature } from "geojson";
+import type { Point, LineString, Polygon, Feature } from "geojson";
 import * as helpers from "@turf/helpers";
 import { featureCollection, point, lineString } from "@turf/helpers";
 import * as meta from "./index.js";

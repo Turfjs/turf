@@ -20,32 +20,6 @@ import type {
 import type { AllGeoJSON, Lines, Id } from "@turf/helpers";
 
 /**
- * Infer the underlying Geometry from an arbitrary GeoJSON. Geometry type can include GeometryCollections.
- */
-export type InferGeometry<G extends GeoJSON<Geometry | null>> =
-  G extends FeatureCollection<infer U>
-    ? U
-    : G extends Feature<infer U>
-      ? U
-      : G extends Geometry
-        ? G
-        : never;
-
-/**
- * Infer the underlying property types from a given GeoJSON input. Will return GeoJsonProperties (which is nullable) if it cannot be inferred.
- */
-export type InferProperties<G extends GeoJSON<Geometry | null>> =
-  G extends FeatureCollection<any, infer P>
-    ? P extends null
-      ? { [name: string]: any }
-      : P
-    : G extends Feature<any, infer P>
-      ? P extends null
-        ? { [name: string]: any }
-        : P
-      : { [name: string]: any };
-
-/**
  * Given a Geometry, unwrap up to 1 level of GeometryCollections to get the actual types.
  * Results in `never` when there is a nested GeometryCollection, because that is not supported in Turf.
  */
@@ -646,12 +620,15 @@ function coordAll(geojson: AllGeoJSON): number[][] {
  *   //=featureId
  * });
  */
-function geomEach<G extends GeoJSON<Geometry | null>>(
-  geojson: G,
+function geomEach<
+  G extends Geometry | null,
+  P extends GeoJsonProperties | null,
+>(
+  geojson: GeoJSON<G, P>,
   callback: (
-    currentGeometry: UnwrapGeometryCollection<InferGeometry<G>>,
+    currentGeometry: UnwrapGeometryCollection<G>,
     featureIndex: number,
-    featureProperties: InferProperties<G>,
+    featureProperties: P extends null ? { [name: string]: any } : P,
     featureBBox: BBox | undefined,
     featureId: Id | undefined
   ) => false | void
@@ -698,9 +675,9 @@ function geomEach<G extends GeoJSON<Geometry | null>>(
     if (geometryMaybeCollection == null) {
       if (
         callback(
-          null as UnwrapGeometryCollection<InferGeometry<G>>,
+          null as UnwrapGeometryCollection<G>,
           i,
-          featureProperties as InferProperties<G>,
+          featureProperties as P extends null ? { [name: string]: any } : P,
           featureBBox,
           featureId
         ) === false
@@ -729,9 +706,9 @@ function geomEach<G extends GeoJSON<Geometry | null>>(
         case "MultiPolygon": {
           if (
             callback(
-              geometry as UnwrapGeometryCollection<InferGeometry<G>>,
+              geometry as UnwrapGeometryCollection<G>,
               i,
-              featureProperties as InferProperties<G>,
+              featureProperties as P extends null ? { [name: string]: any } : P,
               featureBBox,
               featureId
             ) === false
@@ -851,7 +828,13 @@ function geomReduce<
 /** Given a specific shape of Geometry, map any Multi* types to their singular version */
 export type InferFlattenGeometry<
   G extends
-    Point | MultiPoint | LineString | MultiLineString | Polygon | MultiPolygon,
+    | Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon
+    | null,
 > = G extends Point | LineString | Polygon
   ? G
   : G extends MultiPoint
@@ -860,7 +843,9 @@ export type InferFlattenGeometry<
       ? LineString
       : G extends MultiPolygon
         ? Polygon
-        : never;
+        : G extends null
+          ? null
+          : never;
 
 /**
  * Callback for flattenEach
@@ -892,22 +877,38 @@ export type InferFlattenGeometry<
  *   //=multiFeatureIndex
  * });
  */
-function flattenEach<G extends GeoJSON>(
-  geojson: G,
+function flattenEach<G extends Geometry | null, P extends GeoJsonProperties>(
+  geojson: GeoJSON<G, P>,
   callback: (
     currentFeature: Feature<
-      InferFlattenGeometry<UnwrapGeometryCollection<InferGeometry<G>>>,
-      InferProperties<G>
+      InferFlattenGeometry<UnwrapGeometryCollection<G>>,
+      P extends null ? { [name: string]: any } : P
     >,
     featureIndex: number,
     multiFeatureIndex: number
   ) => void | false
 ): void | false {
   geomEach(geojson, function (geometry, featureIndex, properties, bbox, id) {
+    if (geometry == null) {
+      if (
+        callback(
+          {
+            type: "Feature",
+            geometry: null as InferFlattenGeometry<UnwrapGeometryCollection<G>>,
+            bbox,
+            id,
+            properties,
+          },
+          featureIndex,
+          0
+        ) === false
+      )
+        return false;
+      return;
+    }
+
     // Callback for single geometry
-    var type = geometry === null ? null : geometry.type;
-    switch (type) {
-      case null:
+    switch (geometry.type) {
       case "Point":
       case "LineString":
       case "Polygon":
@@ -916,7 +917,10 @@ function flattenEach<G extends GeoJSON>(
             feature(
               geometry as InferFlattenGeometry<typeof geometry>,
               properties,
-              { bbox: bbox, id: id }
+              {
+                bbox: bbox,
+                id: id,
+              }
             ),
             featureIndex,
             0
@@ -929,7 +933,7 @@ function flattenEach<G extends GeoJSON>(
     var geomType;
 
     // Callback for multi-geometry
-    switch (type) {
+    switch (geometry.type) {
       case "MultiPoint":
         geomType = "Point";
         break;
