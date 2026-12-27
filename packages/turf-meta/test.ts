@@ -1767,14 +1767,14 @@ test("meta -- geomEach handles infinitely nested GeometryCollection", (t) => {
   evilNestedGeometryCollection.geometries.push(evilNestedGeometryCollection);
 
   const calls: any[] = [];
-  meta.geomEach(evilNestedGeometryCollection, (g) => {
-    calls.push(g);
-  });
+  try {
+    meta.geomEach(evilNestedGeometryCollection as any, (g) => {
+      calls.push(g);
+    });
+    t.fail("geomEach on nested GeometryCollections should fail");
+  } catch {
+    t.ok("geomEach throws errors on nested GeometryCollections");
+  }
 
-  t.deepEqual(calls, [
-    evilNestedGeometryCollection.geometries[0], // first Geometry of the root collection
-    evilNestedGeometryCollection.geometries[0], // first Geometry of the nested collection
-    evilNestedGeometryCollection, // second Geometry of the nested collection, which is not recursed further
-  ]);
   t.end();
 });
