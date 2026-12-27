@@ -100,6 +100,7 @@ function interpolate<T extends Grid = "square">(
   featureEach<Point | Polygon>(grid, function (gridFeature) {
     var zw = 0;
     var sw = 0;
+    var exactValue: number | undefined;
     // calculate the distance from each input point to the grid points
     featureEach(points, function (point) {
       var gridPoint =
@@ -119,7 +120,8 @@ function interpolate<T extends Grid = "square">(
         throw new Error("zValue is missing");
       }
       if (d === 0) {
-        zw = zValue;
+        exactValue ??= zValue;
+        return;
       }
       var w = 1.0 / Math.pow(d, weight);
       sw += w;
@@ -128,7 +130,7 @@ function interpolate<T extends Grid = "square">(
     // write interpolated value for each grid point
     var newFeature = clone(gridFeature);
     newFeature.properties ??= {};
-    newFeature.properties[property] = zw / sw;
+    newFeature.properties[property] = exactValue ?? zw / sw;
     results.push(newFeature);
   });
   return featureCollection(results) as FeatureCollection<
