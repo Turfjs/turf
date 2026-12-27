@@ -1,8 +1,9 @@
 import { Feature, Geometry, Position } from "geojson";
 import { getGeom } from "@turf/invariant";
-import { polygon, lineString } from "@turf/helpers";
+import { polygon, lineString, point } from "@turf/helpers";
 import { booleanDisjoint } from "@turf/boolean-disjoint";
 import { booleanCrosses } from "@turf/boolean-crosses";
+import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import { lineIntersect } from "@turf/line-intersect";
 import { booleanPointOnLine as isPointOnLine } from "@turf/boolean-point-on-line";
 
@@ -141,11 +142,37 @@ function checkPolygonAgainstOthers(
 ) {
   var polyToCheck = polygon(poly);
   for (var i = index + 1; i < geom.length; i++) {
-    if (!booleanDisjoint(polyToCheck, polygon(geom[i]))) {
-      if (booleanCrosses(polyToCheck, lineString(geom[i][0]))) return false;
-    }
+    var otherPoly = polygon(geom[i]);
+    if (booleanDisjoint(polyToCheck, otherPoly)) continue;
+
+    // The interiors of two polygons in a MultiPolygon must not overlap.
+    // A vertex of either exterior ring lying strictly inside the other
+    // polygon means the interiors overlap, even when the boundaries only
+    // touch at a single point or do not touch at all (nested polygons).
+    if (
+      hasVertexStrictlyInside(poly[0], otherPoly) ||
+      hasVertexStrictlyInside(geom[i][0], polyToCheck)
+    )
+      return false;
+
+    // Boundaries may touch at a finite number of points, so a single
+    // boundary intersection with disjoint interiors is valid. This needs
+    // an explicit check because booleanCrosses reports a point touch
+    // between a polygon and the other polygon's exterior ring as a cross.
+    if (lineIntersect(polyToCheck, otherPoly).features.length === 1) continue;
+
+    if (booleanCrosses(polyToCheck, lineString(geom[i][0]))) return false;
   }
   return true;
+}
+
+function hasVertexStrictlyInside(
+  ring: Position[],
+  poly: ReturnType<typeof polygon>
+) {
+  return ring.some((coord) =>
+    booleanPointInPolygon(point(coord), poly, { ignoreBoundary: true })
+  );
 }
 
 export { booleanValid };

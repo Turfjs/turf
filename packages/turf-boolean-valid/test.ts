@@ -14,8 +14,6 @@ test("turf-boolean-valid", (t) => {
     .forEach((filepath) => {
       const name = path.parse(filepath).name;
 
-      if (name === "multipolygon-touch") return t.skip("multipolygon-touch");
-
       const geojson = loadJsonFileSync(filepath);
       const feature1 = geojson.features[0];
       const result = isValid(feature1);
@@ -40,5 +38,127 @@ test("turf-boolean-valid", (t) => {
 
 test("turf-boolean-valid -- obvious fails", (t) => {
   t.false(isValid({ foo: "bar" }));
+  t.end();
+});
+
+test("turf-boolean-valid -- MultiPolygon polygons touching at one point #2328", (t) => {
+  const multiPolygon = (coordinates: number[][][][]) =>
+    ({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "MultiPolygon", coordinates },
+    }) as any;
+
+  // Two squares meeting only at the corner point (2, 2). The OGC Simple
+  // Feature Specification allows MultiPolygon boundaries to touch at a
+  // finite number of points.
+  t.true(
+    isValid(
+      multiPolygon([
+        [
+          [
+            [0, 0],
+            [2, 0],
+            [2, 2],
+            [0, 2],
+            [0, 0],
+          ],
+        ],
+        [
+          [
+            [2, 2],
+            [4, 2],
+            [4, 4],
+            [2, 4],
+            [2, 2],
+          ],
+        ],
+      ])
+    ),
+    "polygons touching at a single point are valid"
+  );
+
+  // One polygon nested inside the other: interiors overlap.
+  t.false(
+    isValid(
+      multiPolygon([
+        [
+          [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+            [0, 4],
+            [0, 0],
+          ],
+        ],
+        [
+          [
+            [1, 1],
+            [2, 1],
+            [2, 2],
+            [1, 2],
+            [1, 1],
+          ],
+        ],
+      ])
+    ),
+    "nested polygons are invalid"
+  );
+
+  // Inner polygon touching the outer boundary from the inside at one
+  // point still overlaps the outer polygon's interior.
+  t.false(
+    isValid(
+      multiPolygon([
+        [
+          [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+            [0, 4],
+            [0, 0],
+          ],
+        ],
+        [
+          [
+            [2, 4],
+            [3, 2],
+            [1, 2],
+            [2, 4],
+          ],
+        ],
+      ])
+    ),
+    "polygon touching from the inside is invalid"
+  );
+
+  // Sharing a whole edge means the boundaries touch at infinitely many
+  // points, which is not allowed.
+  t.false(
+    isValid(
+      multiPolygon([
+        [
+          [
+            [0, 0],
+            [2, 0],
+            [2, 2],
+            [0, 2],
+            [0, 0],
+          ],
+        ],
+        [
+          [
+            [2, 0],
+            [4, 0],
+            [4, 2],
+            [2, 2],
+            [2, 0],
+          ],
+        ],
+      ])
+    ),
+    "polygons sharing an edge are invalid"
+  );
+
   t.end();
 });
