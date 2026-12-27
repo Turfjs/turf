@@ -10,6 +10,7 @@ export default tsEslint.config(
     ignores: [
       "**/dist/**/*",
       "**/node_modules",
+      "packages/*/coverage/**/*",
       "packages/turf/turf.js",
       "packages/turf/turf.min.js",
       "packages/turf/test.example.js",
