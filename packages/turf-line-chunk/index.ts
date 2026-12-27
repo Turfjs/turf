@@ -2,12 +2,13 @@ import { length } from "@turf/length";
 import { lineSliceAlong } from "@turf/line-slice-along";
 import { flattenEach } from "@turf/meta";
 import { featureCollection, isObject, Units } from "@turf/helpers";
-import {
+import type {
   Feature,
   FeatureCollection,
-  GeometryCollection,
   LineString,
   MultiLineString,
+  GeoJSON,
+  GeometryCollection,
 } from "geojson";
 
 /**
@@ -30,12 +31,7 @@ import {
  * var addToMap = [chunk];
  */
 function lineChunk<T extends LineString | MultiLineString>(
-  geojson:
-    | Feature<T>
-    | FeatureCollection<T>
-    | T
-    | GeometryCollection
-    | Feature<GeometryCollection>,
+  geojson: GeoJSON<T> | GeoJSON<GeometryCollection<T>>,
   segmentLength: number,
   options: {
     units?: Units;
@@ -56,20 +52,15 @@ function lineChunk<T extends LineString | MultiLineString>(
   const results: Feature<LineString>[] = [];
 
   // Flatten each feature to simple LineString
-  flattenEach(geojson, (feature: Feature<T>) => {
+  flattenEach(geojson, (feature) => {
     // reverses coordinates to start the first chunked segment at the end
     if (reverse) {
       feature.geometry.coordinates = feature.geometry.coordinates.reverse();
     }
 
-    sliceLineSegments(
-      feature as Feature<LineString>,
-      segmentLength,
-      units,
-      (segment) => {
-        results.push(segment);
-      }
-    );
+    sliceLineSegments(feature, segmentLength, units, (segment) => {
+      results.push(segment);
+    });
   });
   return featureCollection(results);
 }
