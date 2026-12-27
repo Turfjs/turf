@@ -49,6 +49,36 @@ test("turf-line-offset", (t) => {
   t.end();
 });
 
+test("turf-line-offset - repeated positions share the offset join", (t) => {
+  const line = lineString([
+    [0, 0],
+    [0, 0],
+    [1, 0],
+    [1, 0],
+    [1, 1],
+    [1, 1],
+  ]);
+  const offset = lineOffset(line, 1, { units: "degrees" });
+  t.deepEqual(offset.geometry.coordinates, [
+    [0, -1],
+    [0, -1],
+    [2, -1],
+    [2, -1],
+    [2, 1],
+    [2, 1],
+  ]);
+  t.end();
+});
+
+test("turf-line-offset - a line with no direction stays in place", (t) => {
+  const line = lineString([
+    [1, 1],
+    [1, 1],
+  ]);
+  t.deepEqual(lineOffset(line, 0.001), line);
+  t.end();
+});
+
 test("turf-line-offset - Throws Errors", (t) => {
   const line = lineString([
     [10, 10],

@@ -76,41 +76,34 @@ function lineOffsetFeature(
   distance: number,
   units: Units
 ) {
-  var segments: [[number, number], [number, number]][] = [];
-  var offsetDegrees = lengthToDegrees(distance, units);
-  var coords = getCoords(line);
-  var finalCoords: [number, number][] = [];
-  coords.forEach(function (currentCoords, index) {
-    if (index !== coords.length - 1) {
-      var segment = processSegment(
-        currentCoords,
-        coords[index + 1],
-        offsetDegrees
-      );
-      segments.push(segment);
-      if (index > 0) {
-        var seg2Coords = segments[index - 1];
-        var intersects = intersection(segment, seg2Coords);
+  const offsetDegrees = lengthToDegrees(distance, units);
+  const coords = getCoords(line);
+  const finalCoords: [number, number][] = [];
+  let previous: [[number, number], [number, number]] | undefined;
 
-        // Handling for line segments that aren't straight
-        if (intersects !== false) {
-          seg2Coords[1] = intersects;
-          segment[0] = intersects;
-        }
+  for (let i = 1; i < coords.length; i++) {
+    const start = coords[i - 1];
+    const end = coords[i];
+    if (start[0] === end[0] && start[1] === end[1]) continue;
 
-        finalCoords.push(seg2Coords[0]);
-        if (index === coords.length - 2) {
-          finalCoords.push(segment[0]);
-          finalCoords.push(segment[1]);
-        }
-      }
-      // Handling for lines that only have 1 segment
-      if (coords.length === 2) {
-        finalCoords.push(segment[0]);
-        finalCoords.push(segment[1]);
-      }
+    const segment = processSegment(start, end, offsetDegrees);
+    if (previous) {
+      segment[0] = intersection(segment, previous) || segment[0];
     }
-  });
+
+    // Repeated positions share the join of the two non-zero segments.
+    finalCoords.push(segment[0]);
+    while (finalCoords.length < i) {
+      finalCoords.push([...segment[0]]);
+    }
+    previous = segment;
+  }
+
+  // With no direction to offset, keep the line at its original position.
+  const last = previous ? previous[1] : coords[0];
+  while (finalCoords.length < coords.length) {
+    finalCoords.push([last[0], last[1]]);
+  }
   return lineString(
     finalCoords,
     line.type === "Feature" ? line.properties : {}
