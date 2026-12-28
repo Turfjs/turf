@@ -864,7 +864,7 @@ export type InferFlattenGeometry<
  * @function
  * @param {GeoJSON} geojson any GeoJSON object
  * @param {flattenEachCallback} callback a method that takes (currentFeature, featureIndex, multiFeatureIndex)
- * @returns {false|void} false is returned if iteration was stopped early by the callback
+ * @returns {void}
  * @example
  * var features = turf.featureCollection([
  *     turf.point([26, 37], {foo: 'bar'}),
@@ -887,7 +887,7 @@ function flattenEach<G extends Geometry | null, P extends GeoJsonProperties>(
     featureIndex: number,
     multiFeatureIndex: number
   ) => void | false
-): void | false {
+): void {
   geomEach(geojson, (geometry, featureIndex, properties, bbox, id) => {
     if (geometry == null) {
       if (

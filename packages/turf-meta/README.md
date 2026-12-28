@@ -484,7 +484,7 @@ turf.flattenEach(features, function (currentFeature, featureIndex, multiFeatureI
 });
 ```
 
-Returns **(`false` | void)** false is returned if iteration was stopped early by the callback
+Returns **void**&#x20;
 
 ## flattenReduceCallback
 
