@@ -76,29 +76,29 @@ function doMultiPointAndLineStringCross(
   var foundIntPoint = false;
   var foundExtPoint = false;
   var pointLength = multiPoint.coordinates.length;
+  const lineStart = lineString.coordinates[0];
+  const lineEnd = lineString.coordinates[lineString.coordinates.length - 1];
   for (var i = 0; i < pointLength && (!foundIntPoint || !foundExtPoint); i++) {
+    const pt = multiPoint.coordinates[i];
     var pointOnLine = false;
     for (var i2 = 0; i2 < lineString.coordinates.length - 1; i2++) {
-      var incEndVertices = true;
-      if (i2 === 0 || i2 === lineString.coordinates.length - 2) {
-        incEndVertices = false;
-      }
       if (
         isPointOnLineSegment(
           lineString.coordinates[i2],
           lineString.coordinates[i2 + 1],
-          multiPoint.coordinates[i],
-          incEndVertices
+          pt
         )
       ) {
         pointOnLine = true;
         break;
       }
     }
-    if (pointOnLine) {
-      foundIntPoint = true;
-    } else {
+    // The start and end of the line are its boundary, so they are neither
+    // interior nor exterior. Internal vertices are part of the interior.
+    if (!pointOnLine) {
       foundExtPoint = true;
+    } else if (!isSamePosition(pt, lineStart) && !isSamePosition(pt, lineEnd)) {
+      foundIntPoint = true;
     }
   }
   return foundIntPoint && foundExtPoint;
@@ -157,8 +157,12 @@ function doesMultiPointCrossPoly(multiPoint: MultiPoint, polygon: Polygon) {
   return foundExtPoint && foundIntPoint;
 }
 
+function isSamePosition(pt1: number[], pt2: number[]) {
+  return pt1[0] === pt2[0] && pt1[1] === pt2[1];
+}
+
 /**
- * Is a point on a line segment
+ * Is a point on a line segment, including its ends
  * Only takes into account outer rings
  * See http://stackoverflow.com/a/4833823/1979085
  *
@@ -166,14 +170,12 @@ function doesMultiPointCrossPoly(multiPoint: MultiPoint, polygon: Polygon) {
  * @param {number[]} lineSegmentStart coord pair of start of line
  * @param {number[]} lineSegmentEnd coord pair of end of line
  * @param {number[]} pt coord pair of point to check
- * @param {boolean} incEnd whether the point is allowed to fall on the line ends
  * @returns {boolean} true/false
  */
 function isPointOnLineSegment(
   lineSegmentStart: number[],
   lineSegmentEnd: number[],
-  pt: number[],
-  incEnd: boolean
+  pt: number[]
 ) {
   var dxc = pt[0] - lineSegmentStart[0];
   var dyc = pt[1] - lineSegmentStart[1];
@@ -183,25 +185,18 @@ function isPointOnLineSegment(
   if (cross !== 0) {
     return false;
   }
-  if (incEnd) {
-    if (Math.abs(dxl) >= Math.abs(dyl)) {
-      return dxl > 0
-        ? lineSegmentStart[0] <= pt[0] && pt[0] <= lineSegmentEnd[0]
-        : lineSegmentEnd[0] <= pt[0] && pt[0] <= lineSegmentStart[0];
-    }
-    return dyl > 0
-      ? lineSegmentStart[1] <= pt[1] && pt[1] <= lineSegmentEnd[1]
-      : lineSegmentEnd[1] <= pt[1] && pt[1] <= lineSegmentStart[1];
-  } else {
-    if (Math.abs(dxl) >= Math.abs(dyl)) {
-      return dxl > 0
-        ? lineSegmentStart[0] < pt[0] && pt[0] < lineSegmentEnd[0]
-        : lineSegmentEnd[0] < pt[0] && pt[0] < lineSegmentStart[0];
-    }
-    return dyl > 0
-      ? lineSegmentStart[1] < pt[1] && pt[1] < lineSegmentEnd[1]
-      : lineSegmentEnd[1] < pt[1] && pt[1] < lineSegmentStart[1];
+  // Every point is collinear with a zero length segment
+  if (dxl === 0 && dyl === 0) {
+    return isSamePosition(pt, lineSegmentStart);
   }
+  if (Math.abs(dxl) >= Math.abs(dyl)) {
+    return dxl > 0
+      ? lineSegmentStart[0] <= pt[0] && pt[0] <= lineSegmentEnd[0]
+      : lineSegmentEnd[0] <= pt[0] && pt[0] <= lineSegmentStart[0];
+  }
+  return dyl > 0
+    ? lineSegmentStart[1] <= pt[1] && pt[1] <= lineSegmentEnd[1]
+    : lineSegmentEnd[1] <= pt[1] && pt[1] <= lineSegmentStart[1];
 }
 
 export { booleanCrosses };
