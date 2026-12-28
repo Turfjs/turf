@@ -1521,6 +1521,24 @@ test("meta -- findSegment", (t) => {
       [-30, -40],
     ],
   ]);
+  const multiPoly = multiPolygon([
+    [
+      [
+        [10, 10],
+        [50, 30],
+        [30, 40],
+        [10, 10],
+      ],
+    ],
+    [
+      [
+        [-10, -10],
+        [-50, -30],
+        [-30, -40],
+        [-10, -10],
+      ],
+    ],
+  ]);
   const lines = lineStrings([
     [
       [10, 10],
@@ -1567,6 +1585,14 @@ test("meta -- findSegment", (t) => {
     "findSegment (default) -- multiLine"
   );
   t.deepEqual(
+    meta.findSegment(multiPoly),
+    lineString([
+      [10, 10],
+      [50, 30],
+    ]),
+    "findSegment (default) -- multiPoly"
+  );
+  t.deepEqual(
     meta.findSegment(lines),
     lineString([
       [10, 10],
@@ -1605,6 +1631,30 @@ test("meta -- findSegment", (t) => {
       [-30, -40],
     ]),
     "findSegment (last) -- multiLine"
+  );
+  t.deepEqual(
+    meta.findSegment(multiPoly, {
+      segmentIndex: -1,
+      multiFeatureIndex: -1,
+      geometryIndex: -1,
+    }),
+    lineString([
+      [-30, -40],
+      [-10, -10],
+    ]),
+    "findSegment (last) -- multiPoly"
+  );
+  t.deepEqual(
+    meta.findSegment(multiPoly, {
+      segmentIndex: -2,
+      multiFeatureIndex: -1,
+      geometryIndex: -1,
+    }),
+    lineString([
+      [-50, -30],
+      [-30, -40],
+    ]),
+    "findSegment (second last) -- multiPoly"
   );
   t.deepEqual(
     meta.findSegment(lines, { segmentIndex: -1, featureIndex: -1 }),
@@ -1651,6 +1701,24 @@ test("meta -- findPoint", (t) => {
       [-30, -40],
     ],
   ]);
+  const multiPoly = multiPolygon([
+    [
+      [
+        [10, 10],
+        [50, 30],
+        [30, 40],
+        [10, 10],
+      ],
+    ],
+    [
+      [
+        [-10, -10],
+        [-50, -30],
+        [-30, -40],
+        [-10, -10],
+      ],
+    ],
+  ]);
   const lines = lineStrings([
     [
       [10, 10],
@@ -1688,6 +1756,11 @@ test("meta -- findPoint", (t) => {
     "findPoint (default) -- multiLine"
   );
   t.deepEqual(
+    meta.findPoint(multiPoly),
+    point([10, 10]),
+    "findPoint (default) -- multiPoly"
+  );
+  t.deepEqual(
     meta.findPoint(lines),
     point([10, 10]),
     "findPoint (default) -- lines"
@@ -1714,6 +1787,24 @@ test("meta -- findPoint", (t) => {
     meta.findPoint(multiLine, { coordIndex: -1, multiFeatureIndex: -1 }),
     point([-30, -40]),
     "findPoint (last) -- multiLine"
+  );
+  t.deepEqual(
+    meta.findPoint(multiPoly, {
+      coordIndex: -1,
+      multiFeatureIndex: -1,
+      geometryIndex: -1,
+    }),
+    point([-10, -10]),
+    "findPoint (last) -- multiPoly"
+  );
+  t.deepEqual(
+    meta.findPoint(multiPoly, {
+      coordIndex: -2,
+      multiFeatureIndex: -1,
+      geometryIndex: -1,
+    }),
+    point([-30, -40]),
+    "findPoint (second last) -- multiPoly"
   );
   t.deepEqual(
     meta.findPoint(lines, { coordIndex: -1, featureIndex: -1 }),

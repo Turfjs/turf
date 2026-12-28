@@ -1576,7 +1576,7 @@ function findSegment<
       if (segmentIndex < 0)
         segmentIndex =
           // @ts-expect-error: Known type conflict
-          coords[multiFeatureIndex][geometryIndex].length - segmentIndex - 1;
+          coords[multiFeatureIndex][geometryIndex].length + segmentIndex - 1;
       return lineString(
         [
           // @ts-expect-error: Known type conflict
@@ -1709,7 +1709,7 @@ function findPoint<
         geometryIndex = coords[multiFeatureIndex].length + geometryIndex;
       if (coordIndex < 0)
         coordIndex =
-          coords[multiFeatureIndex][geometryIndex].length - coordIndex;
+          coords[multiFeatureIndex][geometryIndex].length + coordIndex;
       return point(
         coords[multiFeatureIndex][geometryIndex][coordIndex],
         properties,
