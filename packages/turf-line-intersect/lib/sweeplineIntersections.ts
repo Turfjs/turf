@@ -61,16 +61,6 @@ function checkWhichEventIsLeft(e1: Event, e2: Event) {
   return 1;
 }
 
-function checkWhichSegmentHasRightEndpointFirst(seg1: Segment, seg2: Segment) {
-  if (seg1.rightSweepEvent.p.x > seg2.rightSweepEvent.p.x) return 1;
-  if (seg1.rightSweepEvent.p.x < seg2.rightSweepEvent.p.x) return -1;
-
-  if (seg1.rightSweepEvent.p.y !== seg2.rightSweepEvent.p.y) {
-    return seg1.rightSweepEvent.p.y < seg2.rightSweepEvent.p.y ? 1 : -1;
-  }
-  return 1;
-}
-
 function fillEventQueue(
   geojson: FeatureCollection<GeometryObject> | Feature<GeometryObject>,
   eventQueue: TinyQueue<Event>
@@ -179,26 +169,51 @@ function runCheck(
   ignoreSelfIntersections: boolean = false
 ): [number, number][] {
   const intersectionPoints: [number, number][] = [];
-  const outQueue = new TinyQueue([], checkWhichSegmentHasRightEndpointFirst);
+  const activeSegments: Segment[] = [];
+  // Zero-length segments whose right event was processed before their left
+  // event. They stay active while the sweep is still at their x, then drop
+  // once x advances.
+  const endedBeforeStart = new Set<Event>();
+  const orphanedSegments: Segment[] = [];
 
   while (eventQueue.length) {
     const event = eventQueue.pop()!;
+    if (
+      orphanedSegments.length > 0 &&
+      event.p.x > orphanedSegments[0].leftSweepEvent.p.x
+    ) {
+      for (const seg of orphanedSegments) {
+        activeSegments.splice(activeSegments.indexOf(seg), 1);
+      }
+      orphanedSegments.length = 0;
+    }
     if (event.isLeftEndpoint) {
-      // debugEventAndSegments(event.p, outQueue.data)
+      // debugEventAndSegments(event.p, activeSegments)
       const segment = new Segment(event);
-      for (let i = 0; i < outQueue.data.length; i++) {
-        const otherSeg = outQueue.data[i];
+      for (let i = 0; i < activeSegments.length; i++) {
+        const otherSeg = activeSegments[i];
         if (ignoreSelfIntersections) {
           if (otherSeg.leftSweepEvent.featureId === event.featureId) continue;
         }
         const intersection = testSegmentIntersect(segment, otherSeg);
         if (intersection !== false) intersectionPoints.push(intersection);
       }
-      outQueue.push(segment);
+      activeSegments.push(segment);
+      if (
+        endedBeforeStart.size > 0 &&
+        endedBeforeStart.delete(segment.rightSweepEvent)
+      ) {
+        orphanedSegments.push(segment);
+      }
     } else if (event.isLeftEndpoint === false) {
-      outQueue.pop();
-      // const seg = outQueue.pop()
-      // debugRemovingSegment(event.p, seg)
+      // Remove this event's own segment; several active segments can end at
+      // the same x.
+      const index = activeSegments.findIndex(
+        (seg) => seg.rightSweepEvent === event
+      );
+      // debugRemovingSegment(event.p, activeSegments[index])
+      if (index !== -1) activeSegments.splice(index, 1);
+      else endedBeforeStart.add(event);
     }
   }
   return intersectionPoints;
