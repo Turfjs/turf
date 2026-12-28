@@ -5,7 +5,7 @@
       "type": "Feature",
       "properties": {
         "factor": 1.8,
-        "origin": "topleft",
+        "origin": "nw",
         "stroke": "#F00",
         "stroke-width": 4
       },
@@ -29,7 +29,7 @@
       "type": "Feature",
       "properties": {
         "factor": 1.8,
-        "origin": "topleft"
+        "origin": "nw"
       },
       "geometry": {
         "type": "MultiLineString",
