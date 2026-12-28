@@ -1096,11 +1096,11 @@ function flattenReduce<
 function segmentEach<P extends GeoJsonProperties = GeoJsonProperties>(
   geojson: GeoJSON<Geometry | null, P>,
   callback: (
-    currentSegment?: Feature<LineString, P>,
-    featureIndex?: number,
-    multiFeatureIndex?: number,
-    segmentIndex?: number,
-    geometryIndex?: number
+    currentSegment: Feature<LineString, P>,
+    featureIndex: number,
+    multiFeatureIndex: number,
+    geometryIndex: number,
+    segmentIndex: number
   ) => false | void
 ): void {
   flattenEach(geojson, (feature, featureIndex, multiFeatureIndex) => {
