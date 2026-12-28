@@ -1300,7 +1300,7 @@ function segmentReduce<
  * });
  */
 function lineEach<P extends GeoJsonProperties = GeoJsonProperties>(
-  geojson: GeoJSON<Lines, P>,
+  geojson: GeoJSON<Lines | GeometryCollection<Lines>, P>,
   callback: (
     currentLine: Feature<LineString, P>,
     featureIndex?: number,
