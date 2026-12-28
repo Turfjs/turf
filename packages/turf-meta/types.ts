@@ -288,6 +288,19 @@ meta.segmentReduce(
 const segmentEachValue: void = meta.segmentEach(poly, () => {
   /* no-op */
 });
+segmentEach(
+  customLineString,
+  (segment, featureIndex, multiIndex, geomIndex, segmentIndex) => {
+    const current: Feature<LineString> = segment;
+    const foo: string = segment.properties.foo;
+    const indices: number[] = [
+      featureIndex,
+      multiIndex,
+      geomIndex,
+      segmentIndex,
+    ];
+  }
+);
 segmentEach(poly, (currentSegment) => {
   currentSegment;
 });
