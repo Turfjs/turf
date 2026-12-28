@@ -288,20 +288,26 @@ meta.segmentReduce(
 const segmentEachValue: void = meta.segmentEach(poly, () => {
   /* no-op */
 });
-segmentEach(poly, (currentSegment) => currentSegment);
-meta.segmentEach(poly, (currentSegment) => currentSegment);
-meta.segmentEach(features, (currentSegment) => currentSegment);
-meta.segmentEach(
-  poly.geometry,
-  (currentSegment, currentIndex) => currentSegment
-);
+segmentEach(poly, (currentSegment) => {
+  currentSegment;
+});
+meta.segmentEach(poly, (currentSegment) => {
+  currentSegment;
+});
+meta.segmentEach(features, (currentSegment) => {
+  currentSegment;
+});
+meta.segmentEach(poly.geometry, (currentSegment, currentIndex) => {
+  currentSegment;
+});
+meta.segmentEach(geomCollection, (currentSegment, currentIndex) => {
+  currentSegment;
+});
 meta.segmentEach(
   geomCollection,
-  (currentSegment, currentIndex) => currentSegment
-);
-meta.segmentEach(
-  geomCollection,
-  (currentSegment, currentIndex, currentSubIndex) => currentSegment
+  (currentSegment, currentIndex, currentSubIndex) => {
+    currentSegment;
+  }
 );
 
 /**
