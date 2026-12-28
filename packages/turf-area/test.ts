@@ -51,6 +51,57 @@ test("turf-area-length-check", (t) => {
   t.end();
 });
 
+test("turf-area-redundant-points", (t) => {
+  const box = [
+    [-90, 40],
+    [-89.9, 40],
+    [-89.9, 39.9],
+    [-90, 39.9],
+    [-90, 40],
+  ];
+  const expected = area(polygon([box]));
+  const subdivided = [
+    box[0],
+    [-89.95, 40],
+    box[1],
+    [-89.9, 39.95],
+    box[2],
+    [-89.95, 39.9],
+    box[3],
+    [-90, 39.95],
+  ];
+
+  // Include rings where a horizontal run crosses the closing vertex.
+  for (let i = 0; i < subdivided.length; i++) {
+    const ring = subdivided.slice(i).concat(subdivided.slice(0, i + 1));
+    t.equal(area(polygon([ring])), expected, `start at vertex ${i}`);
+  }
+
+  const concave = [
+    [-89, 40],
+    [-89, 39],
+    [-89.5, 39.6],
+    [-90, 39],
+    [-90, 40],
+  ];
+  const closingEdge = [
+    ...concave,
+    [-89.75, 40],
+    [-89.5, 40],
+    [-89.25, 40],
+    concave[0],
+  ];
+  t.equal(
+    area(polygon([closingEdge])),
+    area(polygon([[...concave, concave[0]]])),
+    "multiple points on the closing edge"
+  );
+
+  const flat = box.map(([x]) => [x, 40]);
+  t.equal(area(polygon([flat])), 0, "one latitude");
+  t.end();
+});
+
 test("turf-area-rotation-consistency", (t) => {
   const rotatingPoly = polygon([
     [

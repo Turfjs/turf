@@ -100,23 +100,44 @@ function ringArea(coords: number[][]): number {
   const coordsLength = coords.length - 1;
 
   if (coordsLength <= 2) return 0;
-  let total = 0;
 
-  let i = 0;
-  while (i < coordsLength) {
-    const lower = coords[i];
-    const middle = coords[i + 1 === coordsLength ? 0 : i + 1];
-    const upper =
-      coords[i + 2 >= coordsLength ? (i + 2) % coordsLength : i + 2];
+  // Find the end of the first horizontal run.
+  const y = coords[0][1];
+  let start = 1;
+  while (start < coordsLength && coords[start][1] === y) start++;
+  if (start === coordsLength) return 0;
 
-    const lowerX = lower[0] * PI_OVER_180;
-    const middleY = middle[1] * PI_OVER_180;
-    const upperX = upper[0] * PI_OVER_180;
-
-    total += (upperX - lowerX) * Math.sin(middleY);
-
-    i++;
+  // Keep the original order. If the run crosses the closing vertex,
+  // its last point is the first one to keep, otherwise keep both ends.
+  let lower = coords[0];
+  if (coords[coordsLength - 1][1] === y) {
+    lower = coords[start - 1];
+  } else if (start > 1) {
+    start--;
   }
+
+  let lowerX = lower[0] * PI_OVER_180;
+  let middle = coords[start];
+  let total = 0;
+  let i = start;
+  do {
+    i = i + 1 === coordsLength ? 0 : i + 1;
+    const upper = coords[i];
+
+    // Consecutive terms with the same sine telescope. Keep only the two
+    // endpoints of a horizontal run to avoid rounding each subdivision.
+    if (
+      middle[1] === upper[1] &&
+      upper[1] === coords[i + 1 === coordsLength ? 0 : i + 1][1]
+    ) {
+      continue;
+    }
+
+    const upperX = upper[0] * PI_OVER_180;
+    total += (upperX - lowerX) * Math.sin(middle[1] * PI_OVER_180);
+    lowerX = middle[0] * PI_OVER_180;
+    middle = upper;
+  } while (i !== start);
 
   return total * FACTOR;
 }
