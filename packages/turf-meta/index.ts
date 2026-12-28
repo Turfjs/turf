@@ -1396,12 +1396,7 @@ function lineEach<P extends GeoJsonProperties = GeoJsonProperties>(
  * });
  */
 function lineReduce<Reducer, P extends GeoJsonProperties = GeoJsonProperties>(
-  geojson:
-    | FeatureCollection<Lines, P>
-    | Feature<Lines, P>
-    | Lines
-    | Feature<GeometryCollection, P>
-    | GeometryCollection,
+  geojson: GeoJSON<Lines | GeometryCollection<Lines>, P>,
   callback: (
     previousValue?: Reducer,
     currentLine?: Feature<LineString, P>,
