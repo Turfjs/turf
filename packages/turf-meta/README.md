@@ -457,7 +457,7 @@ Type: [Function][1]
 *   `featureIndex` **[number][3]** The current index of the Feature being processed.
 *   `multiFeatureIndex` **[number][3]** The current index of the Multi-Feature being processed.
 
-Returns **void**&#x20;
+Returns **(`false` | void)** Return false to stop iteration
 
 ## flattenEach
 
@@ -466,7 +466,7 @@ Array.forEach.
 
 ### Parameters
 
-*   `geojson` **([FeatureCollection][10] | [Feature][9] | [GeometryObject][12] | [GeometryCollection][17] | [Feature][9]<[GeometryCollection][17]>)** any GeoJSON object
+*   `geojson` **[GeoJSON][4]** any GeoJSON object
 *   `callback` **[flattenEachCallback][20]** a method that takes (currentFeature, featureIndex, multiFeatureIndex)
 
 ### Examples
@@ -484,7 +484,7 @@ turf.flattenEach(features, function (currentFeature, featureIndex, multiFeatureI
 });
 ```
 
-Returns **void**&#x20;
+Returns **(`false` | void)** false is returned if iteration was stopped early by the callback
 
 ## flattenReduceCallback
 
