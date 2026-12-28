@@ -1,4 +1,4 @@
-import { Point, LineString, Polygon, Feature } from "geojson";
+import type { Point, LineString, Polygon, Feature } from "geojson";
 import * as helpers from "@turf/helpers";
 import { featureCollection, point, lineString } from "@turf/helpers";
 import * as meta from "./index.js";
@@ -207,11 +207,21 @@ meta.geomReduce(geomCollection, (previous, geom, index, props) => geom);
 /**
  * meta.geomEach
  */
-const geomEachValue: void = meta.geomEach(poly, (geom) => geom);
-geomEach(features, (geom) => geom);
-meta.geomEach(features, (geom) => geom);
-meta.geomEach(poly, (geom, index, props) => geom);
-meta.geomEach(geomCollection, (geom, index, props) => geom);
+const geomEachValue: false | void = meta.geomEach(poly, (geom) => {
+  geom;
+});
+geomEach(features, (geom) => {
+  geom;
+});
+meta.geomEach(features, (geom) => {
+  geom;
+});
+meta.geomEach(poly, (geom, index, props) => {
+  geom;
+});
+meta.geomEach(geomCollection, (geom, index, props) => {
+  geom;
+});
 
 /**
  * meta.flattenReduce
@@ -232,11 +242,21 @@ meta.flattenReduce(
 /**
  * meta.flattenEach
  */
-const flattenEachValue: void = meta.flattenEach(poly, (feature) => feature);
-flattenEach(features, (feature) => feature);
-meta.flattenEach(features, (feature) => feature);
-meta.flattenEach(poly.geometry, (feature, index, props) => feature);
-meta.flattenEach(geomCollection, (feature, index, props) => feature);
+const flattenEachValue: false | void = meta.flattenEach(poly, (feature) => {
+  feature;
+});
+flattenEach(features, (feature) => {
+  feature;
+});
+meta.flattenEach(features, (feature) => {
+  feature;
+});
+meta.flattenEach(poly.geometry, (feature, index, props) => {
+  feature;
+});
+meta.flattenEach(geomCollection, (feature, index, props) => {
+  feature;
+});
 
 /**
  * meta.segmentReduce
@@ -368,3 +388,22 @@ meta.findPoint(line, { coordIndex: -1 });
 meta.findPoint(customLineString).properties.foo;
 meta.findPoint(customLineString).properties.bar;
 // meta.findPoint(customLineString).properties.hello // [ts] Property 'hello' does not exist on type '{ foo: string; bar: number; }'.
+
+const p: Point = { type: "Point", coordinates: [0, 0] };
+meta.geomEach(p, (g, fi, fp, bb, id) => {
+  fp.foo;
+});
+
+const f = { type: "Feature" as const, geometry: p, properties: null };
+meta.geomEach(f, (g, fi, fp, bb, id) => {
+  fp.foo;
+});
+
+const f2 = {
+  type: "Feature" as const,
+  geometry: p,
+  properties: { foo: true },
+};
+meta.geomEach(f2, (g, fi, fp, bb, id) => {
+  fp.foo;
+});
