@@ -854,7 +854,7 @@ export type InferFlattenGeometry<
  * @param {Feature} currentFeature The current flattened feature being processed.
  * @param {number} featureIndex The current index of the Feature being processed.
  * @param {number} multiFeatureIndex The current index of the Multi-Feature being processed.
- * @returns {void}
+ * @returns {false|void} Return false to stop iteration
  */
 
 /**
@@ -862,9 +862,9 @@ export type InferFlattenGeometry<
  * Array.forEach.
  *
  * @function
- * @param {FeatureCollection|Feature|GeometryObject|GeometryCollection|Feature<GeometryCollection>} geojson any GeoJSON object
+ * @param {GeoJSON} geojson any GeoJSON object
  * @param {flattenEachCallback} callback a method that takes (currentFeature, featureIndex, multiFeatureIndex)
- * @returns {void}
+ * @returns {false|void} false is returned if iteration was stopped early by the callback
  * @example
  * var features = turf.featureCollection([
  *     turf.point([26, 37], {foo: 'bar'}),
@@ -888,7 +888,7 @@ function flattenEach<G extends Geometry | null, P extends GeoJsonProperties>(
     multiFeatureIndex: number
   ) => void | false
 ): void | false {
-  geomEach(geojson, function (geometry, featureIndex, properties, bbox, id) {
+  geomEach(geojson, (geometry, featureIndex, properties, bbox, id) => {
     if (geometry == null) {
       if (
         callback(
@@ -930,7 +930,7 @@ function flattenEach<G extends Geometry | null, P extends GeoJsonProperties>(
         return;
     }
 
-    var geomType;
+    let geomType;
 
     // Callback for multi-geometry
     switch (geometry.type) {
@@ -946,12 +946,12 @@ function flattenEach<G extends Geometry | null, P extends GeoJsonProperties>(
     }
 
     for (
-      var multiFeatureIndex = 0;
+      let multiFeatureIndex = 0;
       multiFeatureIndex < geometry.coordinates.length;
       multiFeatureIndex++
     ) {
-      var coordinate = geometry.coordinates[multiFeatureIndex];
-      var geom = {
+      const coordinate = geometry.coordinates[multiFeatureIndex];
+      const geom = {
         type: geomType,
         coordinates: coordinate,
       };
