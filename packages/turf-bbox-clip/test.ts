@@ -4,7 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { loadJsonFileSync } from "load-json-file";
 import { writeJsonFileSync } from "write-json-file";
-import { point, feature, featureCollection } from "@turf/helpers";
+import { point, feature, featureCollection, multiPolygon } from "@turf/helpers";
 import { bbox as turfBBox } from "@turf/bbox";
 import { bboxClip } from "./index.js";
 
@@ -68,6 +68,37 @@ test("turf-bbox-clip -- null geometries", (t) => {
   t.throws(
     () => bboxClip(feature(null), [-180, -90, 180, 90]),
     "coords must be GeoJSON Feature, Geometry Object or an Array"
+  );
+  t.end();
+});
+
+test("turf-bbox-clip -- drops polygons outside the bbox from a MultiPolygon", (t) => {
+  const inside = [
+    [
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [1, 1],
+    ],
+  ];
+  const outside = [
+    [
+      [20, 20],
+      [21, 20],
+      [21, 21],
+      [20, 20],
+    ],
+  ];
+
+  t.deepEquals(
+    bboxClip(multiPolygon([outside, inside]), [0, 0, 10, 10]),
+    multiPolygon([inside]),
+    "keeps only the polygon inside"
+  );
+  t.deepEquals(
+    bboxClip(multiPolygon([outside, outside]), [0, 0, 10, 10]),
+    multiPolygon([]),
+    "has no polygons when all are outside"
   );
   t.end();
 });

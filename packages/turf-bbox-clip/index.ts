@@ -63,9 +63,10 @@ function bboxClip<
       return polygon(clipPolygon(coords, bbox), properties);
     case "MultiPolygon":
       return multiPolygon(
-        coords.map((poly) => {
-          return clipPolygon(poly, bbox);
-        }),
+        coords
+          .map((poly) => clipPolygon(poly, bbox))
+          // a polygon outside the bbox has no rings left
+          .filter((poly) => poly.length > 0),
         properties
       );
     default:
