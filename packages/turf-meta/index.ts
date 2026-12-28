@@ -1065,14 +1065,14 @@ function flattenReduce<
  * @param {number} multiFeatureIndex The current index of the Multi-Feature being processed.
  * @param {number} geometryIndex The current index of the Geometry being processed.
  * @param {number} segmentIndex The current index of the Segment being processed.
- * @returns {void}
+ * @returns {false|void} Return false to stop iteration
  */
 
 /**
  * Iterate over 2-vertex line segment in any GeoJSON object, similar to Array.forEach()
- * (Multi)Point geometries do not contain segments therefore they are ignored during this operation.
+ * (Multi)Point geometries do not contain segments therefore they are ignored during this operation. Features with null geometries are also ignored.
  *
- * @param {AllGeoJSON} geojson any GeoJSON
+ * @param {GeoJSON} geojson any GeoJSON
  * @param {segmentEachCallback} callback a method that takes (currentSegment, featureIndex, multiFeatureIndex, geometryIndex, segmentIndex)
  * @returns {void}
  * @example
@@ -1094,43 +1094,40 @@ function flattenReduce<
  * });
  */
 function segmentEach<P extends GeoJsonProperties = GeoJsonProperties>(
-  geojson: AllGeoJSON,
+  geojson: GeoJSON<Geometry | null, P>,
   callback: (
     currentSegment?: Feature<LineString, P>,
     featureIndex?: number,
     multiFeatureIndex?: number,
     segmentIndex?: number,
     geometryIndex?: number
-  ) => void
+  ) => false | void
 ): void {
-  flattenEach(geojson, function (feature, featureIndex, multiFeatureIndex) {
-    var segmentIndex = 0;
-
+  flattenEach(geojson, (feature, featureIndex, multiFeatureIndex) => {
     // Exclude null Geometries
     if (!feature.geometry) return;
     // (Multi)Point geometries do not contain segments therefore they are ignored during this operation.
-    var type = feature.geometry.type;
-    if (type === "Point") return;
+    if (feature.geometry.type === "Point") return;
+
+    let segmentIndex = 0;
 
     // Generate 2-vertex line segments
-    // @ts-expect-error: Known type conflict
-    var previousCoords;
-    var previousFeatureIndex = 0;
-    var previousMultiIndex = 0;
-    var prevGeomIndex = 0;
+    let previousCoords: Position | undefined;
+    let previousFeatureIndex = 0;
+    let previousMultiIndex = 0;
+    let prevGeomIndex = 0;
     if (
       coordEach(
         feature,
-        function (
+        (
           currentCoord,
           coordIndex,
           featureIndexCoord,
           multiPartIndexCoord,
           geometryIndex
-        ) {
+        ) => {
           // Simulating a meta.coordReduce() since `reduce` operations cannot be stopped by returning `false`
           if (
-            // @ts-expect-error: Known type conflict
             previousCoords === undefined ||
             featureIndex > previousFeatureIndex ||
             multiPartIndexCoord > previousMultiIndex ||
@@ -1143,15 +1140,12 @@ function segmentEach<P extends GeoJsonProperties = GeoJsonProperties>(
             segmentIndex = 0;
             return;
           }
-          var currentSegment = lineString(
-            // @ts-expect-error: Known type conflict
+          const currentSegment = lineString(
             [previousCoords, currentCoord],
-            feature.properties
+            feature.properties as P
           );
           if (
-            // @ts-expect-error: Known type conflict
             callback(
-              // @ts-expect-error: Known type conflict
               currentSegment,
               featureIndex,
               multiFeatureIndex,
@@ -1260,7 +1254,6 @@ function segmentReduce<
       else
         previousValue = callback(
           previousValue,
-          // @ts-expect-error: Known type conflict
           currentSegment,
           featureIndex,
           multiFeatureIndex,

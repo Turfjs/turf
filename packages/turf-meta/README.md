@@ -558,16 +558,16 @@ Type: [Function][1]
 *   `geometryIndex` **[number][3]** The current index of the Geometry being processed.
 *   `segmentIndex` **[number][3]** The current index of the Segment being processed.
 
-Returns **void**&#x20;
+Returns **(`false` | void)** Return false to stop iteration
 
 ## segmentEach
 
 Iterate over 2-vertex line segment in any GeoJSON object, similar to Array.forEach()
-(Multi)Point geometries do not contain segments therefore they are ignored during this operation.
+(Multi)Point geometries do not contain segments therefore they are ignored during this operation. Features with null geometries are also ignored.
 
 ### Parameters
 
-*   `geojson` **AllGeoJSON** any GeoJSON
+*   `geojson` **[GeoJSON][4]** any GeoJSON
 *   `callback` **[segmentEachCallback][23]** a method that takes (currentSegment, featureIndex, multiFeatureIndex, geometryIndex, segmentIndex)
 
 ### Examples
