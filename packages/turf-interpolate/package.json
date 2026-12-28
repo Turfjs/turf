@@ -4,7 +4,8 @@
   "description": "Creates an interpolated grid of points using the Inverse Distance Weighting method.",
   "author": "Turf Authors",
   "contributors": [
-    "Stefano Borghi <@stebogit>"
+    "Stefano Borghi <@stebogit>",
+    "zhaizhoux <@zhaizhoux>"
   ],
   "license": "MIT",
   "bugs": {

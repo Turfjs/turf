@@ -46,6 +46,28 @@ test("turf-interpolate", (t) => {
   t.end();
 });
 
+test("turf-interpolate -- grid point coincides with a sample", (t) => {
+  const options = { gridType: "point", bbox: [-1, -1, 1, 1] };
+  const center = point([0, 0, 99], { elevation: 0 });
+  const other = point([0.5, 0.5], { elevation: 40 });
+  for (const samples of [
+    [center, other],
+    [other, center],
+  ]) {
+    const grid = interpolate(featureCollection(samples), 1000, options);
+    t.deepEqual(
+      grid.features.map((f) => f.properties.elevation),
+      [0]
+    );
+  }
+  t.throws(
+    () =>
+      interpolate(featureCollection([center, point([1, 1])]), 1000, options),
+    /zValue is missing/
+  );
+  t.end();
+});
+
 test("turf-interpolate -- throws errors", (t) => {
   const cellSize = 1;
   const weight = 0.5;
