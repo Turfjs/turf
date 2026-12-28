@@ -674,7 +674,7 @@ Type: [Function][1]
 *   `multiFeatureIndex` **[number][3]** The current index of the Multi-Feature being processed
 *   `geometryIndex` **[number][3]** The current index of the Geometry being processed
 
-Returns **void**&#x20;
+Returns **(`false` | void)** Return false to stop iteration
 
 ## lineEach
 

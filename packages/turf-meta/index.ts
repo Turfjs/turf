@@ -1275,7 +1275,7 @@ function segmentReduce<
  * @param {number} featureIndex The current index of the Feature being processed
  * @param {number} multiFeatureIndex The current index of the Multi-Feature being processed
  * @param {number} geometryIndex The current index of the Geometry being processed
- * @returns {void}
+ * @returns {false|void} Return false to stop iteration
  */
 
 /**
@@ -1300,43 +1300,41 @@ function segmentReduce<
  * });
  */
 function lineEach<P extends GeoJsonProperties = GeoJsonProperties>(
-  geojson:
-    | FeatureCollection<Lines, P>
-    | Feature<Lines, P>
-    | Lines
-    | Feature<GeometryCollection, P>
-    | GeometryCollection,
+  geojson: GeoJSON<Lines | GeometryCollection<Lines>, P>,
   callback: (
     currentLine: Feature<LineString, P>,
     featureIndex?: number,
     multiFeatureIndex?: number,
     geometryIndex?: number
-  ) => void
+  ) => false | void
 ): void {
   // validation
   if (!geojson) throw new Error("geojson is required");
 
-  flattenEach(geojson, function (feature, featureIndex, multiFeatureIndex) {
-    if (feature.geometry === null) return;
-    var type = feature.geometry.type;
-    var coords = feature.geometry.coordinates;
-    switch (type) {
+  flattenEach(geojson, (feature, featureIndex, multiFeatureIndex) => {
+    if (feature.geometry == null) return;
+    switch (feature.geometry.type) {
       case "LineString":
-        // @ts-expect-error: Known type conflict
-        if (callback(feature, featureIndex, multiFeatureIndex, 0, 0) === false)
+        if (
+          callback(
+            feature as Feature<LineString, P>,
+            featureIndex,
+            multiFeatureIndex,
+            0
+          ) === false
+        )
           return false;
         break;
-      case "Polygon":
+      case "Polygon": {
+        const coords = feature.geometry.coordinates;
         for (
-          var geometryIndex = 0;
+          let geometryIndex = 0;
           geometryIndex < coords.length;
           geometryIndex++
         ) {
           if (
-            // @ts-expect-error: Known type conflict
             callback(
-              // @ts-expect-error: Known type conflict
-              lineString(coords[geometryIndex], feature.properties),
+              lineString(coords[geometryIndex], feature.properties as P),
               featureIndex,
               multiFeatureIndex,
               geometryIndex
@@ -1345,6 +1343,7 @@ function lineEach<P extends GeoJsonProperties = GeoJsonProperties>(
             return false;
         }
         break;
+      }
     }
   });
 }
@@ -1397,12 +1396,7 @@ function lineEach<P extends GeoJsonProperties = GeoJsonProperties>(
  * });
  */
 function lineReduce<Reducer, P extends GeoJsonProperties = GeoJsonProperties>(
-  geojson:
-    | FeatureCollection<Lines, P>
-    | Feature<Lines, P>
-    | Lines
-    | Feature<GeometryCollection, P>
-    | GeometryCollection,
+  geojson: GeoJSON<Lines | GeometryCollection<Lines>, P>,
   callback: (
     previousValue?: Reducer,
     currentLine?: Feature<LineString, P>,

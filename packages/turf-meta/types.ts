@@ -317,20 +317,26 @@ meta.segmentEach(
 const lineEachValue: void = meta.lineEach(line, () => {
   /* no-op */
 });
-lineEach(line, (currentLine) => currentLine);
-meta.lineEach(line, (currentLine) => currentLine);
-meta.lineEach(
-  multiLine,
-  (currentLine, featureIndex, featureSubIndex) => currentLine
-);
-meta.lineEach(poly, (currentLine) => currentLine);
-meta.lineEach(
-  poly,
-  (currentLine, featureIndex, featureSubIndex, lineIndex) => currentLine
-);
+lineEach(line, (currentLine) => {
+  currentLine;
+});
+meta.lineEach(line, (currentLine) => {
+  currentLine;
+});
+meta.lineEach(multiLine, (currentLine, featureIndex, featureSubIndex) => {
+  currentLine;
+});
+meta.lineEach(poly, (currentLine) => {
+  currentLine;
+});
+meta.lineEach(poly, (currentLine, featureIndex, featureSubIndex, lineIndex) => {
+  currentLine;
+});
 meta.lineEach(
   multiPoly,
-  (currentLine, featureIndex, featureSubIndex, lineIndex) => currentLine
+  (currentLine, featureIndex, featureSubIndex, lineIndex) => {
+    currentLine;
+  }
 );
 
 // Able to load custom LineStrings
