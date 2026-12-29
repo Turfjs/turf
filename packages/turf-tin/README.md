@@ -13,6 +13,9 @@ If an optional z-value property is provided then it is added as properties calle
 and `c` representing its value at each of the points that represent the corners of the
 triangle.
 
+If multiple points have exactly the same x and y coordinates, only the
+first point in input order is used, including its z coordinate or property.
+
 ### Parameters
 
 *   `points` **[FeatureCollection][3]<[Point][1]>** input points

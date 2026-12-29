@@ -4,7 +4,7 @@
   "description": "Takes a set of points and creates a Triangulated Irregular Network.",
   "author": "Turf Authors",
   "contributors": [
-    "rowmanempire (https://github.com/rowmanempire)"
+    "rowmanempire <@rowmanempire>"
   ],
   "license": "MIT",
   "bugs": {

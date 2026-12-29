@@ -24,6 +24,9 @@ interface Vertice {
  * and `c` representing its value at each of the points that represent the corners of the
  * triangle.
  *
+ * If multiple points have exactly the same x and y coordinates, only the
+ * first point in input order is used, including its z coordinate or property.
+ *
  * @function
  * @param {FeatureCollection<Point>} points input points
  * @param {String} [z] name of the property from which to pull z values
@@ -54,7 +57,7 @@ function tin(
   let isPointZ = false;
   return featureCollection(
     triangulate(
-      points.features.map((p) => {
+      uniquePoints(points).map((p) => {
         const point: Pt = {
           x: p.geometry.coordinates[0],
           y: p.geometry.coordinates[1],
@@ -125,8 +128,26 @@ class Triangle {
   }
 }
 
-function byX(a: Pt, b: Pt) {
-  return b.x - a.x;
+function uniquePoints(points: FeatureCollection<Point, any>) {
+  // Triangulation needs descending X. A stable sort keeps input order
+  // within each X group, so the first occurrence of each XY wins.
+  const sorted = points.features
+    .slice()
+    .sort((a, b) => b.geometry.coordinates[0] - a.geometry.coordinates[0]);
+
+  // Edges are matched by vertex identity. Insert each XY only once.
+  const seenY = new Set<number>();
+  let previousX: number | undefined;
+  return sorted.filter(({ geometry }) => {
+    const [x, y] = geometry.coordinates;
+    if (x !== previousX) {
+      seenY.clear();
+      previousX = x;
+    }
+    if (seenY.has(y)) return false;
+    seenY.add(y);
+    return true;
+  });
 }
 
 function dedup(edges: number[]) {
@@ -160,11 +181,7 @@ function triangulate(vertices: Vertice[]) {
     return [];
   }
 
-  // Ensure the vertex array is in order of descending X coordinate
-  // (which is needed to ensure a subquadratic runtime), and then find
-  // the bounding box around the points.
-  vertices.sort(byX);
-
+  // Find the bounding box of the vertices, already sorted by descending X.
   let i = vertices.length - 1;
   const xmin = vertices[i].x;
   const xmax = vertices[0].x;
