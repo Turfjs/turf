@@ -60,6 +60,31 @@ function booleanPointOnLine(
   return false;
 }
 
+/** @private */
+function isWithinAxis(
+  value: number,
+  start: number,
+  end: number,
+  delta: number,
+  excludeStart: boolean,
+  excludeEnd: boolean
+): boolean {
+  let low = end;
+  let high = start;
+  let excludeLow = excludeEnd;
+  let excludeHigh = excludeStart;
+  if (delta > 0) {
+    low = start;
+    high = end;
+    excludeLow = excludeStart;
+    excludeHigh = excludeEnd;
+  }
+  if (excludeLow && excludeHigh) return low < value && value < high;
+  if (excludeLow) return low < value && value <= high;
+  if (excludeHigh) return low <= value && value < high;
+  return low <= value && value <= high;
+}
+
 // See http://stackoverflow.com/a/4833823/1979085
 // See https://stackoverflow.com/a/328122/1048847
 /**
@@ -85,59 +110,39 @@ function isPointOnLineSegment(
   const y1 = lineSegmentStart[1];
   const x2 = lineSegmentEnd[0];
   const y2 = lineSegmentEnd[1];
-  const dxc = pt[0] - x1;
-  const dyc = pt[1] - y1;
   const dxl = x2 - x1;
   const dyl = y2 - y1;
-  const cross = dxc * dyl - dyc * dxl;
+  const cross = (x - x1) * dyl - (y - y1) * dxl;
   if (epsilon !== null) {
-    if (Math.abs(cross) > epsilon) {
-      return false;
-    }
+    if (Math.abs(cross) > epsilon) return false;
   } else if (cross !== 0) {
     return false;
   }
 
   // Special cases for zero length lines
   // https://github.com/Turfjs/turf/issues/2750
-  if (Math.abs(dxl) === Math.abs(dyl) && Math.abs(dxl) === 0) {
-    // Zero length line.
-    if (excludeBoundary) {
-      // To be on a zero length line pt has to be on the start (and end), BUT we
-      // are excluding start and end from possible matches.
-      return false;
-    }
-    if (pt[0] === lineSegmentStart[0] && pt[1] === lineSegmentStart[1]) {
-      // If point is same as start (and end) it's on the line segment
-      return true;
-    } else {
-      // Otherwise point is somewhere else
-      return false;
-    }
+  if (dxl === 0 && dyl === 0) {
+    // Zero length line: pt must equal start (and end), and boundaries cannot be excluded.
+    return !excludeBoundary && x === x1 && y === y1;
   }
 
-  if (!excludeBoundary) {
-    if (Math.abs(dxl) >= Math.abs(dyl)) {
-      return dxl > 0 ? x1 <= x && x <= x2 : x2 <= x && x <= x1;
-    }
-    return dyl > 0 ? y1 <= y && y <= y2 : y2 <= y && y <= y1;
-  } else if (excludeBoundary === "start") {
-    if (Math.abs(dxl) >= Math.abs(dyl)) {
-      return dxl > 0 ? x1 < x && x <= x2 : x2 <= x && x < x1;
-    }
-    return dyl > 0 ? y1 < y && y <= y2 : y2 <= y && y < y1;
+  let excludeStart = false;
+  let excludeEnd = false;
+  if (excludeBoundary === "start") {
+    excludeStart = true;
   } else if (excludeBoundary === "end") {
-    if (Math.abs(dxl) >= Math.abs(dyl)) {
-      return dxl > 0 ? x1 <= x && x < x2 : x2 < x && x <= x1;
-    }
-    return dyl > 0 ? y1 <= y && y < y2 : y2 < y && y <= y1;
+    excludeEnd = true;
   } else if (excludeBoundary === "both") {
-    if (Math.abs(dxl) >= Math.abs(dyl)) {
-      return dxl > 0 ? x1 < x && x < x2 : x2 < x && x < x1;
-    }
-    return dyl > 0 ? y1 < y && y < y2 : y2 < y && y < y1;
+    excludeStart = true;
+    excludeEnd = true;
+  } else if (excludeBoundary) {
+    return false;
   }
-  return false;
+
+  if (Math.abs(dxl) >= Math.abs(dyl)) {
+    return isWithinAxis(x, x1, x2, dxl, excludeStart, excludeEnd);
+  }
+  return isWithinAxis(y, y1, y2, dyl, excludeStart, excludeEnd);
 }
 
 export { booleanPointOnLine };
