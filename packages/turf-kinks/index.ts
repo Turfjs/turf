@@ -6,6 +6,7 @@ import {
   MultiPolygon,
   Point,
   Polygon,
+  Position,
 } from "geojson";
 import { point } from "@turf/helpers";
 
@@ -94,6 +95,13 @@ function kinks<T extends LineString | MultiLineString | Polygon | MultiPolygon>(
             line2[k + 1][1]
           );
           if (intersection) {
+            if (
+              line1 !== line2 &&
+              (feature.type === "Polygon" || feature.type === "MultiPolygon") &&
+              isRingTouch(line1, i, line2, k)
+            ) {
+              continue;
+            }
             results.features.push(point([intersection[0], intersection[1]]));
           }
         }
@@ -101,6 +109,44 @@ function kinks<T extends LineString | MultiLineString | Polygon | MultiPolygon>(
     });
   });
   return results;
+}
+
+// At a shared vertex, two rings cross only if their edges alternate
+// in angular order. Compare the input vertices, since the calculated
+// intersection can differ from a shared endpoint by rounding.
+function isRingTouch(
+  first: Position[],
+  i: number,
+  second: Position[],
+  k: number
+) {
+  const same = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1];
+  const p =
+    same(first[i], second[k]) || same(first[i], second[k + 1]) ? i : i + 1;
+  const q = same(first[p], second[k]) ? k : k + 1;
+  if (!same(first[p], second[q])) return false;
+
+  const [x, y] = first[p];
+  function directions(ring: Position[], j: number) {
+    const n = ring.length - 1;
+    return [ring[(j + n - 1) % n], ring[(j + 1) % n]].map(([vx, vy]) => {
+      const dx = vx - x;
+      const dy = vy - y;
+      return { ring, dx, dy, half: dy < 0 || (dy === 0 && dx < 0) ? 1 : 0 };
+    });
+  }
+
+  // Order rays by half-plane and cross product. This keeps signed zeros
+  // together and avoids rounding distinct directions to the same angle.
+  const rays = [...directions(first, p), ...directions(second, q)];
+  if (rays.some(({ dx, dy }) => dx === 0 && dy === 0)) return false;
+  type Ray = (typeof rays)[number];
+  const compare = (a: Ray, b: Ray) =>
+    a.half - b.half || a.dy * b.dx - a.dx * b.dy;
+  rays.sort(compare);
+  // Coincident rays retain the existing intersection behavior.
+  if (rays.some((r, i) => i > 0 && compare(rays[i - 1], r) === 0)) return false;
+  return rays[0].ring !== rays[2].ring;
 }
 
 // modified from http://jsfiddle.net/justin_c_rounds/Gd2S2/light/
