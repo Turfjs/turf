@@ -47,6 +47,9 @@ function along(
           direction,
           options
         );
+        const position = interpolated.geometry.coordinates;
+        if (position[0] > 180) position[0] -= 360;
+        else if (position[0] < -180) position[0] += 360;
         return interpolated;
       }
     } else {
