@@ -1,13 +1,13 @@
 import { flattenEach } from "@turf/meta";
 import { getCoords, getType } from "@turf/invariant";
 import {
+  degreesToRadians,
   isObject,
   lineString,
   multiLineString,
   lengthToDegrees,
   Units,
 } from "@turf/helpers";
-import { intersection } from "./lib/intersection.js";
 import { Feature, LineString, MultiLineString, Position } from "geojson";
 
 /**
@@ -76,45 +76,52 @@ function lineOffsetFeature(
   distance: number,
   units: Units
 ) {
-  var segments: [[number, number], [number, number]][] = [];
-  var offsetDegrees = lengthToDegrees(distance, units);
-  var coords = getCoords(line);
-  var finalCoords: [number, number][] = [];
-  coords.forEach(function (currentCoords, index) {
-    if (index !== coords.length - 1) {
-      var segment = processSegment(
-        currentCoords,
-        coords[index + 1],
-        offsetDegrees
-      );
-      segments.push(segment);
-      if (index > 0) {
-        var seg2Coords = segments[index - 1];
-        var intersects = intersection(segment, seg2Coords);
-
-        // Handling for line segments that aren't straight
-        if (intersects !== false) {
-          seg2Coords[1] = intersects;
-          segment[0] = intersects;
-        }
-
-        finalCoords.push(seg2Coords[0]);
-        if (index === coords.length - 2) {
-          finalCoords.push(segment[0]);
-          finalCoords.push(segment[1]);
-        }
-      }
-      // Handling for lines that only have 1 segment
-      if (coords.length === 2) {
-        finalCoords.push(segment[0]);
-        finalCoords.push(segment[1]);
-      }
-    }
-  });
+  const offsetDegrees = lengthToDegrees(distance, units);
+  const coords = getCoords(line);
+  const finalCoords: [number, number][] = [];
+  for (let i = 0; i < coords.length - 1; i++) {
+    const current = coords[i];
+    const next = coords[i + 1];
+    const [start, end] = processSegment(current, next, offsetDegrees);
+    const join =
+      i > 0 && joinSegments(coords[i - 1], current, next, offsetDegrees);
+    finalCoords.push(join || start);
+    if (i === coords.length - 2) finalCoords.push(end);
+  }
   return lineString(
     finalCoords,
     line.type === "Feature" ? line.properties : {}
   );
+}
+
+// Use one longitude scale at the join so nearly parallel segments share
+// the same local coordinate system even when their midpoints differ.
+function joinSegments(
+  previous: Position,
+  vertex: Position,
+  next: Position,
+  offset: number
+): [number, number] | false {
+  const cosLat = Math.cos(degreesToRadians(vertex[1]));
+  const dx1 = (vertex[0] - previous[0]) * cosLat;
+  const dy1 = vertex[1] - previous[1];
+  const dx2 = (next[0] - vertex[0]) * cosLat;
+  const dy2 = next[1] - vertex[1];
+  const length1 = Math.hypot(dx1, dy1);
+  const length2 = Math.hypot(dx2, dy2);
+  if (cosLat < Number.EPSILON || length1 === 0 || length2 === 0) return false;
+
+  // At a reversal the normals cancel. Fall back to the outgoing segment.
+  const scale = 1 + (dx1 * dx2 + dy1 * dy2) / (length1 * length2);
+  if (scale < 1e-12) return false;
+
+  // Scale the sum of the clockwise unit normals to offset both segments.
+  const normalX = dy1 / length1 + dy2 / length2;
+  const normalY = -dx1 / length1 - dx2 / length2;
+  return [
+    vertex[0] + (offset * normalX) / scale / cosLat,
+    vertex[1] + (offset * normalY) / scale,
+  ];
 }
 
 /**
@@ -132,18 +139,21 @@ function processSegment(
   point2: [number, number],
   offset: number
 ): [[number, number], [number, number]] {
-  var L = Math.sqrt(
-    (point1[0] - point2[0]) * (point1[0] - point2[0]) +
-      (point1[1] - point2[1]) * (point1[1] - point2[1])
-  );
+  // Scale longitude to the same local distance scale as latitude.
+  const cosLat = Math.cos(degreesToRadians((point1[1] + point2[1]) / 2));
+  const dx = (point2[0] - point1[0]) * cosLat;
+  const dy = point2[1] - point1[1];
+  const length = Math.hypot(dx, dy);
+  if (cosLat < Number.EPSILON || length === 0) {
+    return [[...point1], [...point2]];
+  }
 
-  var out1x = point1[0] + (offset * (point2[1] - point1[1])) / L;
-  var out2x = point2[0] + (offset * (point2[1] - point1[1])) / L;
-  var out1y = point1[1] + (offset * (point1[0] - point2[0])) / L;
-  var out2y = point2[1] + (offset * (point1[0] - point2[0])) / L;
+  // Rotate clockwise for a positive offset, then convert back to degrees.
+  const offsetLon = (offset * dy) / length / cosLat;
+  const offsetLat = (-offset * dx) / length;
   return [
-    [out1x, out1y],
-    [out2x, out2y],
+    [point1[0] + offsetLon, point1[1] + offsetLat],
+    [point2[0] + offsetLon, point2[1] + offsetLat],
   ];
 }
 
