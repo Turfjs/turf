@@ -177,26 +177,22 @@ function isPolyInPoly(
   feature2: Polygon,
   ignoreSelfIntersections: boolean
 ) {
-  // First try the four corners of a rectangular selection. With a stored
-  // bbox, point-in-polygon already has a cheap rejection for each vertex.
-  const ring = feature1.coordinates[0];
-  const checkAfter = feature2.bbox ? ring.length : 4;
-  for (let i = 0; i < ring.length; i++) {
-    if (booleanPointInPolygon(ring[i], feature2)) {
-      return true;
-    }
-    // A gap between polygons cannot rule out self-intersections.
-    if (
-      i + 1 === checkAfter &&
-      ignoreSelfIntersections &&
-      disjointBounds(feature1, feature2)
-    ) {
-      return false;
-    }
-  }
-  for (const coord2 of feature2.coordinates[0]) {
-    if (booleanPointInPolygon(coord2, feature1)) {
-      return true;
+  // A rectangular selection has five positions including its closing point.
+  // Try one vertex in the other direction too, for features wholly inside it.
+  // With a stored bbox, the first pass already has cheap point rejections.
+  let probes = feature2.bbox ? feature1.coordinates[0].length + 1 : 6;
+  for (const polygon of [feature1, feature2]) {
+    const other = polygon === feature1 ? feature2 : feature1;
+    for (const point of polygon.coordinates[0]) {
+      if (booleanPointInPolygon(point, other)) return true;
+      // A gap between polygons cannot rule out self-intersections.
+      if (
+        --probes === 0 &&
+        ignoreSelfIntersections &&
+        disjointBounds(feature1, feature2)
+      ) {
+        return false;
+      }
     }
   }
   const doLinesIntersect = lineIntersect(

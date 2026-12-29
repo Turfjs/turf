@@ -63,10 +63,10 @@ test("polygon bounds can rule out an intersection only across a gap", (t) => {
   const horizontal = box(1, 1, 4, 2);
   t.true(disjoint(horizontal, box(6, 1, 1, 1)), "separated east-west");
   t.true(disjoint(box(1, 4, 1, 1), horizontal), "separated north-south");
-  // None of the first four vertices tested touches the horizontal strip.
-  t.false(disjoint(horizontal, box(0, 0, 6, 1)), "shared edge");
+  // Both contacts occur after the initial containment probes.
+  t.false(disjoint(horizontal, box(0, 3, 6, 1)), "shared edge");
   const corner = box(0, 0, 1, 1);
-  corner.coordinates[0].splice(1, 0, [0.5, 0], [0.75, 0]);
+  corner.coordinates[0].splice(1, 0, [0.2, 0], [0.4, 0], [0.6, 0], [0.8, 0]);
   t.false(disjoint(horizontal, corner), "shared corner");
 
   // The edges cross, but neither polygon contains a vertex of the other.
@@ -82,9 +82,9 @@ test("polygon bounds can rule out an intersection only across a gap", (t) => {
   t.false(disjoint(horizontal, vertical), "stored bbox on the other polygon");
 
   const unclosed = box(6, 6, 1, 1);
-  unclosed.coordinates[0][4] = [7, 7];
+  unclosed.coordinates[0].splice(4, 1, [6, 6.75], [6, 6.5], [6.1, 6.1]);
   t.throws(
-    () => disjoint(horizontal, unclosed),
+    () => disjoint(box(0, 0, 1, 1), unclosed),
     /First and last coordinates/,
     "separation does not hide an unclosed ring"
   );
