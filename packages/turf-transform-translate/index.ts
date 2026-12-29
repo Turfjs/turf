@@ -17,8 +17,9 @@ import { rhumbDestination } from "@turf/rhumb-destination";
  * @param {number} distance length of the motion; negative values determine motion in opposite direction
  * @param {number} direction of the motion; angle from North in decimal degrees, positive clockwise
  * @param {Object} [options={}] Optional parameters
- * @param {Units} [options.units='kilometers'] in which `distance` will be expressed; Supports all valid Turf {@link https://turfjs.org/docs/api/types/Units Units}
- * @param {number} [options.zTranslation=0] length of the vertical motion, same unit of distance
+ * @param {Units} [options.units='kilometers'] units for the horizontal `distance` only. Supports all valid Turf {@link https://turfjs.org/docs/api/types/Units Units}
+ * @param {number} [options.zTranslation=0] amount added directly to an existing Z coordinate, in its own units
+ * (meters for GeoJSON heights). For example, `zTranslation: 1000` adds 1000 meters even when `units` is `"kilometers"`.
  * @param {boolean} [options.mutate=false] allows GeoJSON input to be mutated (significant performance increase if true)
  * @returns {GeoJSON|GeometryCollection} the translated GeoJSON object
  * @example
