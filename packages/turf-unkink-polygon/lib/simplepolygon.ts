@@ -10,7 +10,7 @@ import { Feature, FeatureCollection, Polygon, Position } from "geojson";
  *
  * @module simplepolygon
  * @param {Feature} feature Input polygon. This polygon may be unconform the {@link https://en.wikipedia.org/wiki/Simple_Features|Simple Features standard} in the sense that it's inner and outer rings may cross-intersect or self-intersect, that the outer ring must not contain the optional inner rings and that the winding number must not be positive for the outer and negative for the inner rings.
- * @return {FeatureCollection} Feature collection containing the simple, non-self-intersecting one-ring polygon features that the complex polygon is composed of. These simple polygons have properties such as their parent polygon, winding number and net winding number.
+ * @return {FeatureCollection} A simple polygon with holes is returned intact. Otherwise the collection contains the component one-ring polygons with their parent, winding and net winding.
  *
  * @example
  * var poly = {
@@ -113,6 +113,15 @@ export function simplepolygon(
       }
     >;
     determineParents(output);
+    // Disjoint holes inside the exterior need no repair, regardless of winding.
+    if (
+      numRings > 1 &&
+      output.features.every(
+        (ring, index) => ring.properties.parent === (index === 0 ? -1 : 0)
+      )
+    ) {
+      return featureCollection([feature]);
+    }
     setNetWinding(output);
 
     return output;
