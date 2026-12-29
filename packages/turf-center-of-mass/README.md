@@ -5,6 +5,8 @@
 ## centerOfMass
 
 Takes any [Feature][1] or a [FeatureCollection][2] and returns its [center of mass][3] using this formula: [Centroid of Polygon][4].
+For point sets spanning the antimeridian in less than 180 degrees of longitude,
+longitudes are unwrapped before computing the planar convex hull and its center.
 
 ### Parameters
 
