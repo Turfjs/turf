@@ -5,7 +5,7 @@ import { lineIntersect } from "@turf/line-intersect";
 import { nearestPointOnLine } from "@turf/nearest-point-on-line";
 import { getCoords, getCoord, getType } from "@turf/invariant";
 import { featureEach, featureReduce, flattenEach } from "@turf/meta";
-import { lineString, featureCollection, feature } from "@turf/helpers";
+import { lineString, featureCollection, feature, point } from "@turf/helpers";
 import {
   Feature,
   FeatureCollection,
@@ -16,6 +16,7 @@ import {
   MultiPolygon,
   Point,
   Polygon,
+  Position,
 } from "geojson";
 
 type Splitter = Feature<
@@ -70,12 +71,14 @@ function lineSplit<T extends LineString>(
     case "Point":
       return splitLineWithPoint(
         line as Feature<LineString>,
-        truncatedSplitter as Feature<Point>
+        truncatedSplitter as Feature<Point>,
+        getCoords(splitter)
       ) as FeatureCollection<T>;
     case "MultiPoint":
       return splitLineWithPoints(
         line as Feature<LineString>,
-        truncatedSplitter as Feature<MultiPoint>
+        truncatedSplitter as Feature<MultiPoint>,
+        getCoords(splitter)
       ) as FeatureCollection<T>;
     case "LineString":
     case "MultiLineString":
@@ -96,40 +99,65 @@ function lineSplit<T extends LineString>(
   }
 }
 
+// Keep the rounded lookup for near-vertex matches (#852). If rounding moves
+// a point outside the index, try its original coordinates instead (#2040).
+function searchPoint(
+  tree: ReturnType<typeof rbush<LineString>>,
+  rounded: Feature<Point>,
+  original?: Position
+) {
+  const coords = getCoords(rounded);
+  const [x, y] = coords;
+  const search = tree.search([x, y, x, y]);
+  if (!search.features.length && original && !pointsEquals(coords, original)) {
+    const exact = point(original.slice(0, 3));
+    return { candidate: exact, search: tree.search(exact) };
+  }
+  return { candidate: rounded, search };
+}
+
 /**
  * Split LineString with MultiPoint
  *
  * @private
  * @param {Feature<LineString>} line LineString
- * @param {FeatureCollection<Point>} splitter Point
+ * @param {FeatureCollection<Point>|Feature<MultiPoint>} splitter Points
+ * @param {Position[]} [original] MultiPoint coordinates before rounding
  * @returns {FeatureCollection<LineString>} split LineStrings
  */
 function splitLineWithPoints(
   line: Feature<LineString>,
-  splitter: FeatureCollection<Point> | Feature<MultiPoint>
+  splitter: FeatureCollection<Point> | Feature<MultiPoint>,
+  original?: Position[]
 ) {
   var results: Feature<LineString>[] = [];
   var tree = rbush<LineString>();
 
   flattenEach(
     splitter as FeatureCollection<Point>, // this cast should be unnecessary (and is wrong, it could contain MultiPoints), but is a workaround for bad flattenEach typings
-    function (point: Feature<Point>) {
+    function (point: Feature<Point>, _, multiFeatureIndex) {
+      const coords = original?.[multiFeatureIndex];
       // Add index/id to features (needed for filter)
       results.forEach(function (feature, index) {
         feature.id = index;
       });
       // First Point - doesn't need to handle any previous line results
       if (!results.length) {
-        results = splitLineWithPoint(line, point).features;
+        results = splitLineWithPoint(line, point, coords).features;
+        // The first point may be an endpoint. Keep index metadata off the input.
+        if (results[0] === line) results[0] = { ...line };
         tree.load(featureCollection(results));
         // Split with remaining points - lines might needed to be split multiple times
       } else {
         // Find all lines that are within the splitter's bbox
-        var search = tree.search(point);
+        const { candidate, search } = searchPoint(tree, point, coords);
 
         if (search.features.length) {
           // RBush might return multiple lines - only process the closest line to splitter
-          var closestLine = findClosestFeature(point, search);
+          var closestLine = findClosestFeature(candidate, search);
+          const split = splitLineWithPoint(closestLine, point, coords);
+          // An unsuccessful retry must not reorder the previous results.
+          if (candidate !== point && split.features.length === 1) return;
 
           // Remove closest line from results since this will be split into two lines
           // This removes any duplicates inside the results & index
@@ -139,7 +167,7 @@ function splitLineWithPoints(
           tree.remove(closestLine);
 
           // Append the two newly split lines into the results
-          featureEach(splitLineWithPoint(closestLine, point), function (line) {
+          featureEach(split, function (line) {
             results.push(line);
             tree.insert(line);
           });
@@ -156,21 +184,22 @@ function splitLineWithPoints(
  * @private
  * @param {Feature<LineString>} line LineString
  * @param {Feature<Point>} splitter Point
+ * @param {Position} [original] Point coordinates before rounding
  * @returns {FeatureCollection<LineString>} split LineStrings
  */
 function splitLineWithPoint(
   line: Feature<LineString>,
-  splitter: Feature<Point>
+  splitter: Feature<Point>,
+  original?: Position
 ) {
   var results = [];
 
   // handle endpoints
   var startPoint = getCoords(line)[0];
   var endPoint = getCoords(line)[line.geometry.coordinates.length - 1];
-  if (
-    pointsEquals(startPoint, getCoord(splitter)) ||
-    pointsEquals(endPoint, getCoord(splitter))
-  )
+  const isEndpoint = (coords: Position) =>
+    pointsEquals(startPoint, coords) || pointsEquals(endPoint, coords);
+  if (isEndpoint(getCoords(splitter)) || (original && isEndpoint(original)))
     return featureCollection([line]);
 
   // Create spatial index
@@ -179,13 +208,25 @@ function splitLineWithPoint(
   tree.load(segments);
 
   // Find all segments that are within bbox of splitter
-  var search = tree.search(splitter);
+  const { candidate, search } = searchPoint(tree, splitter, original);
+  if (candidate !== splitter) {
+    // A segment's bounding box can contain an off-line point. Only accept
+    // a new match if the original point is collinear with that segment.
+    const [x, y] = getCoords(candidate);
+    search.features = search.features.filter((segment) => {
+      const [[x1, y1], [x2, y2]] = segment.geometry.coordinates;
+      // At a shared vertex, split the incoming segment to avoid a duplicate.
+      if (x === x1 && y === y1) return false;
+      return (x - x1) * (y2 - y1) === (y - y1) * (x2 - x1);
+    });
+  }
 
   // Return itself if point is not within spatial index
   if (!search.features.length) return featureCollection([line]);
 
   // RBush might return multiple lines - only process the closest line to splitter
-  var closestSegment = findClosestFeature(splitter, search);
+  var closestSegment = findClosestFeature(candidate, search);
+  const splitterCoords = getCoord(candidate);
 
   // Initial value is the first point of the first segments (beginning of line)
   var initialValue = [startPoint];
@@ -193,7 +234,6 @@ function splitLineWithPoint(
     segments,
     function (previous, current, index) {
       var currentCoords = getCoords(current)[1];
-      var splitterCoords = getCoord(splitter);
 
       // Location where segment intersects with line
       if (index === closestSegment.id) {

@@ -190,6 +190,52 @@ test("turf-line-split -- precision issue #852", (t) => {
   t.end();
 });
 
+test("turf-line-split -- rounding moves the splitter off the line #2040", (t) => {
+  const y = 0.12345678;
+  const start = [0, y];
+  const mid = [5, y];
+  const end = [10, y];
+  const line = lineString([start, end]);
+  t.deepEqual(
+    lineSplit(line, point(mid)).features,
+    [lineString([start, mid]), lineString([mid, end])],
+    "preserves the latitude of a horizontal line"
+  );
+  t.deepEqual(
+    lineSplit(line, point(start)).features,
+    [line],
+    "does not split at the original endpoint"
+  );
+
+  const x = -91.76543218;
+  const [a, b, c, d] = [0, 3, 7, 10].map((lat) => [x, lat]);
+  const split = lineSplit(lineString([a, d]), multiPoint([b, c]));
+  t.deepEqual(
+    split.features.map((f) => f.geometry.coordinates),
+    [
+      [a, b],
+      [b, c],
+      [c, d],
+    ],
+    "preserves the longitude at both cuts on a vertical line"
+  );
+
+  const diagonal = lineString([[0, 0], end]);
+  t.deepEqual(
+    lineSplit(diagonal, point(mid)).features,
+    [diagonal],
+    "does not introduce a split at an off-line point inside the bounding box"
+  );
+
+  const sloped = Object.freeze(lineString([start, [10, 0.27654322]]));
+  t.equal(
+    lineSplit(sloped, multiPoint([start, [5, 0.2]])).features.length,
+    2,
+    "skips a high-precision endpoint without mutating the input"
+  );
+  t.end();
+});
+
 test("turf-line-split -- prevent input mutation", (t) => {
   const line = lineString([
     [9.2202022, 49.1438226],
