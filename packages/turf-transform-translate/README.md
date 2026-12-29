@@ -17,8 +17,9 @@ the overall shape. How noticable this is depends on the distance and the used pr
 *   `direction` **[number][3]** of the motion; angle from North in decimal degrees, positive clockwise
 *   `options` **[Object][4]** Optional parameters (optional, default `{}`)
 
-    *   `options.units` **Units** in which `distance` will be expressed; Supports all valid Turf [Units][5] (optional, default `'kilometers'`)
-    *   `options.zTranslation` **[number][3]** length of the vertical motion, same unit of distance (optional, default `0`)
+    *   `options.units` **Units** units for the horizontal `distance` only. Supports all valid Turf [Units][5] (optional, default `'kilometers'`)
+    *   `options.zTranslation` **[number][3]** amount added directly to an existing Z coordinate, in its own units
+        (meters for GeoJSON heights). For example, `zTranslation: 1000` adds 1000 meters even when `units` is `"kilometers"`. (optional, default `0`)
     *   `options.mutate` **[boolean][6]** allows GeoJSON input to be mutated (significant performance increase if true) (optional, default `false`)
 
 ### Examples
