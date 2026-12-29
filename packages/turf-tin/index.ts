@@ -170,7 +170,7 @@ function triangulate(vertices: Vertice[]) {
   const xmax = vertices[0].x;
   let ymin = vertices[i].y;
   let ymax = ymin;
-  const epsilon = 1e-12;
+  const maxTolerance = 1e-12;
 
   let a;
   let b;
@@ -275,7 +275,15 @@ function triangulate(vertices: Vertice[]) {
       A = b.x - a.x;
       B = b.y - a.y;
       G = 2 * (A * (c.y - b.y) - B * (c.x - b.x));
-      if (Math.abs(G) > epsilon) {
+      // G scales with area. Each product uses two rounded differences.
+      // Allow for both products and the factor of two in G, but never
+      // raise the old cutoff, even for edges of the supertriangle.
+      const span = Math.max(
+        Math.max(a.x, b.x, c.x) - Math.min(a.x, b.x, c.x),
+        Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y)
+      );
+      const cutoff = Math.min(maxTolerance, 8 * Number.EPSILON * span * span);
+      if (Math.abs(G) > cutoff) {
         open.push(new Triangle(a, b, c));
       }
     }
