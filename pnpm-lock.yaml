@@ -1294,9 +1294,6 @@ importers:
       '@turf/invariant':
         specifier: workspace:*
         version: link:../turf-invariant
-      '@turf/line-intersect':
-        specifier: workspace:*
-        version: link:../turf-line-intersect
       '@turf/line-overlap':
         specifier: workspace:*
         version: link:../turf-line-overlap
@@ -1309,6 +1306,9 @@ importers:
       geojson-equality-ts:
         specifier: ^1.0.2
         version: 1.0.2
+      polyclip-ts:
+        specifier: ^0.16.8
+        version: 0.16.8
     devDependencies:
       '@types/benchmark':
         specifier: 'catalog:'

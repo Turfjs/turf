@@ -5,7 +5,8 @@
   "author": "Turf Authors",
   "contributors": [
     "Tim Channell <@tcql>",
-    "Stefano Borghi <@stebogit>"
+    "Stefano Borghi <@stebogit>",
+    "Bennett Payoyo <@Yahiro025>"
   ],
   "license": "MIT",
   "bugs": {
@@ -60,11 +61,11 @@
   "dependencies": {
     "@turf/helpers": "workspace:*",
     "@turf/invariant": "workspace:*",
-    "@turf/line-intersect": "workspace:*",
     "@turf/line-overlap": "workspace:*",
     "@turf/meta": "workspace:*",
     "@types/geojson": "catalog:",
-    "geojson-equality-ts": "^1.0.2"
+    "geojson-equality-ts": "^1.0.2",
+    "polyclip-ts": "^0.16.8"
   },
   "engines": {
     "node": ">=22"
