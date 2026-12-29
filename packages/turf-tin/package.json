@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Takes a set of points and creates a Triangulated Irregular Network.",
   "author": "Turf Authors",
+  "contributors": [
+    "rowmanempire <@rowmanempire>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
