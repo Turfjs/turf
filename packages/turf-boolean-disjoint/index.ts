@@ -6,6 +6,7 @@ import {
   Polygon,
   Position,
 } from "geojson";
+import { bbox } from "@turf/bbox";
 import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 import { lineIntersect } from "@turf/line-intersect";
 import { flattenEach } from "@turf/meta";
@@ -176,9 +177,21 @@ function isPolyInPoly(
   feature2: Polygon,
   ignoreSelfIntersections: boolean
 ) {
-  for (const coord1 of feature1.coordinates[0]) {
-    if (booleanPointInPolygon(coord1, feature2)) {
+  // First try the four corners of a rectangular selection. With a stored
+  // bbox, point-in-polygon already has a cheap rejection for each vertex.
+  const ring = feature1.coordinates[0];
+  const checkAfter = feature2.bbox ? ring.length : 4;
+  for (let i = 0; i < ring.length; i++) {
+    if (booleanPointInPolygon(ring[i], feature2)) {
       return true;
+    }
+    // A gap between polygons cannot rule out self-intersections.
+    if (
+      i + 1 === checkAfter &&
+      ignoreSelfIntersections &&
+      disjointBounds(feature1, feature2)
+    ) {
+      return false;
     }
   }
   for (const coord2 of feature2.coordinates[0]) {
@@ -195,6 +208,36 @@ function isPolyInPoly(
     return true;
   }
   return false;
+}
+
+function disjointBounds(a: Polygon, b: Polygon) {
+  // Prefer a single ring if it's shorter or we already tried every vertex
+  // against a stored bbox. The other polygon can stop at the first overlap.
+  const [bounded, other] =
+    a.coordinates.length === 1 &&
+    (b.bbox || a.coordinates[0].length < b.coordinates[0].length)
+      ? [a, b]
+      : [b, a];
+  // Read XY bounds from the coordinates, even with stale or 3D bbox metadata.
+  const [west, south, east, north] = bbox(bounded, { recompute: true });
+  const outside = (test: (p: Position) => boolean) =>
+    other.coordinates.every((ring) => ring.every(test));
+  const separated =
+    outside((p) => p[0] < west) ||
+    outside((p) => p[0] > east) ||
+    outside((p) => p[1] < south) ||
+    outside((p) => p[1] > north);
+  if (!separated) return false;
+
+  // Leave malformed rings to the existing point-in-polygon checks.
+  for (const polygon of [a, b]) {
+    for (const ring of polygon.coordinates) {
+      if (ring.length < 4 || !compareCoords(ring[0], ring[ring.length - 1])) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function isPointOnLineSegment(

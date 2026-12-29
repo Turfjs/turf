@@ -44,6 +44,53 @@ test("turf-boolean-disjoint", (t) => {
   t.end();
 });
 
+test("polygon bounds can rule out an intersection only across a gap", (t) => {
+  function box(x: number, y: number, w: number, h: number): GeoJSON.Polygon {
+    return {
+      type: "Polygon",
+      coordinates: [
+        [
+          [x, y],
+          [x + w, y],
+          [x + w, y + h],
+          [x, y + h],
+          [x, y],
+        ],
+      ],
+    };
+  }
+
+  const horizontal = box(1, 1, 4, 2);
+  t.true(disjoint(horizontal, box(6, 1, 1, 1)), "separated east-west");
+  t.true(disjoint(box(1, 4, 1, 1), horizontal), "separated north-south");
+  // None of the first four vertices tested touches the horizontal strip.
+  t.false(disjoint(horizontal, box(0, 0, 6, 1)), "shared edge");
+  const corner = box(0, 0, 1, 1);
+  corner.coordinates[0].splice(1, 0, [0.5, 0], [0.75, 0]);
+  t.false(disjoint(horizontal, corner), "shared corner");
+
+  // The edges cross, but neither polygon contains a vertex of the other.
+  const vertical = box(2, 0, 1, 4);
+  vertical.bbox = [10, 10, 11, 11];
+  horizontal.bbox = [10, 10, 11, 11];
+  t.false(disjoint(vertical, horizontal), "stale geometry bbox");
+  for (const position of vertical.coordinates[0]) position.push(0);
+  for (const position of horizontal.coordinates[0]) position.push(0);
+  vertical.bbox = [2, 0, 0, 3, 4, 0];
+  horizontal.bbox = [1, 1, 0, 5, 3, 0];
+  t.false(disjoint(vertical, horizontal), "six-element geometry bbox");
+  t.false(disjoint(horizontal, vertical), "stored bbox on the other polygon");
+
+  const unclosed = box(6, 6, 1, 1);
+  unclosed.coordinates[0][4] = [7, 7];
+  t.throws(
+    () => disjoint(horizontal, unclosed),
+    /First and last coordinates/,
+    "separation does not hide an unclosed ring"
+  );
+  t.end();
+});
+
 test("turf-boolean-disjoin with ignoreSelfIntersections option", (t) => {
   const selfIntersectingLineString: GeoJSON.Feature<GeoJSON.LineString> = {
     type: "Feature",
@@ -206,6 +253,25 @@ test("turf-boolean-disjoin with ignoreSelfIntersections option", (t) => {
     result,
     "[false] " +
       "selfIntersectingPolygon-Polygon (ignoreSelfIntersections=false)"
+  );
+
+  const distant: GeoJSON.Polygon = {
+    type: "Polygon",
+    coordinates: [
+      [
+        [10, 10],
+        [11, 10],
+        [11, 11],
+        [10, 10],
+      ],
+    ],
+  };
+  t.true(disjoint(selfIntersectingPolygon, distant));
+  t.false(
+    disjoint(selfIntersectingPolygon, distant, {
+      ignoreSelfIntersections: false,
+    }),
+    "self-intersections still count when the other polygon is far away"
   );
 
   t.end();
