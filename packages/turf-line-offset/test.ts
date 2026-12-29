@@ -97,6 +97,33 @@ test("turf-line-offset - distance and direction (#1838)", (t) => {
   t.end();
 });
 
+test("turf-line-offset - nearly parallel segments", (t) => {
+  for (const coords of [
+    [
+      [10, 50],
+      [10.001, 50.001],
+      [10.002, 50.002],
+    ],
+    [
+      [4.35, 50.85],
+      [4.351, 50.852],
+      [4.352, 50.854],
+    ],
+    [
+      [10, 50],
+      [10.1, 50.1],
+      [10.20001, 50.2],
+    ],
+  ]) {
+    const output = lineOffset(lineString(coords), 10, { units: "meters" });
+    coords.forEach((point, i) => {
+      const meters = haversineKm(point, output.geometry.coordinates[i]) * 1000;
+      t.ok(Math.abs(meters - 10) <= 0.1, `vertex ${i} is ${meters} m away`);
+    });
+  }
+  t.end();
+});
+
 test("turf-line-offset - degenerate and polar segments", (t) => {
   for (const coords of [
     [
