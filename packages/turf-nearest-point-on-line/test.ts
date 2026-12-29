@@ -577,6 +577,19 @@ test("turf-nearest-point-on-line -- duplicate points on line string shouldn't br
   t.end();
 });
 
+test("turf-nearest-point-on-line -- snaps to a great-circle arc at high latitude", (t) => {
+  const line = lineString([
+    [-45, 60],
+    [45, 60],
+  ]);
+  const snapped = nearestPointOnLine(line, [0, 60]);
+  t.deepEqual(
+    truncate(snapped, { precision: 2 }).geometry.coordinates,
+    [0, 67.79]
+  );
+  t.end();
+});
+
 test("turf-nearest-point-on-line -- issue 2934 correct endpoint chosen when in opposite hemisphere", (t) => {
   // create a long line where the southern end point should be chosen, but the
   // northern endpoint is closer to the projected great circles

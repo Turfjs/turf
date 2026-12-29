@@ -4,7 +4,10 @@
 
 ## nearestPointOnLine
 
-Returns the nearest point on a line to a given point.
+Returns the nearest point on a line to a given point. Each segment follows
+the shorter great-circle arc between its endpoints on a sphere. For example,
+the segment from \[-45, 60] to \[45, 60] crosses longitude 0 at about 67.79°
+north, so a point at \[0, 60] snaps north of the straight line on a lon/lat grid.
 
 If any of the segments in the input line string are antipodal and therefore
 have an undefined arc, this function will instead return that the point lies
