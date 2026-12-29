@@ -52,6 +52,21 @@ test("clusters-dbscan", (t) => {
   t.end();
 });
 
+test("clusters-dbscan -- shared border stays in the first cluster", (t) => {
+  // The origin sees only the two nearest points and itself. Both clusters
+  // reach it, while the last point is only reached through a second hop.
+  const xs = [0, -10, -18, -19, -20, 10, 18, 19, 20, 29];
+  const input = featureCollection(xs.map((x) => point([x / 1000, 0])));
+  const result = clustersDbscan(input, 1.25, { minPoints: 4 });
+
+  t.deepEqual(
+    result.features.map((f) => f.properties.cluster),
+    [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
+  );
+  t.equal(result.features[0].properties.dbscan, "edge");
+  t.end();
+});
+
 const points = featureCollection([
   point([0, 0], { foo: "bar" }),
   point([2, 4], { foo: "bar" }),
