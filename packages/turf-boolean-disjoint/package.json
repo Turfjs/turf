@@ -5,7 +5,8 @@
   "author": "Turf Authors",
   "contributors": [
     "Rowan Winsemius <@rowanwins>",
-    "Denis Carriere <@DenisCarriere>"
+    "Denis Carriere <@DenisCarriere>",
+    "Plum <@plumspace>"
   ],
   "license": "MIT",
   "bugs": {
@@ -56,6 +57,7 @@
     "typescript": "catalog:"
   },
   "dependencies": {
+    "@turf/bbox": "workspace:*",
     "@turf/boolean-point-in-polygon": "workspace:*",
     "@turf/helpers": "workspace:*",
     "@turf/line-intersect": "workspace:*",
