@@ -142,43 +142,14 @@ function defineOrigin(
   const east = bbox[2];
   const north = bbox[3];
 
-  // Having to disable eslint below for lines which fail the no-fallthrough
-  // rule, though only because of the ts-expect-error rules. Once we remove
-  // southeast, bottomright, rightbottom, etc we should be able to remove all
-  // these supressions.
-  /* eslint-disable no-fallthrough */
   switch (origin) {
     case "sw":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "southwest":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "westsouth":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "bottomleft":
       return point([west, south]);
     case "se":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "southeast":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "eastsouth":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "bottomright":
       return point([east, south]);
     case "nw":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "northwest":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "westnorth":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "topleft":
       return point([west, north]);
     case "ne":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "northeast":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "eastnorth":
-    // @ts-expect-error undocumented, to be removed for v8 #techdebt
-    case "topright":
       return point([east, north]);
     case "center":
       return center(geojson);
@@ -189,7 +160,6 @@ function defineOrigin(
     default:
       throw new Error("invalid origin");
   }
-  /* eslint-enable no-fallthrough */
 }
 
 export { transformScale };
