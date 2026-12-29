@@ -62,3 +62,10 @@ test("rectangle-grid", (t) => {
   }
   t.end();
 });
+
+test("rectangle-grid -- bbox an exact multiple of the cell size", (t) => {
+  // 0.3 / 0.1 is 2.9999999999999996 in floating point
+  const grid = rectangleGrid([0, 0, 0.3, 0.6], 0.1, 0.2, { units: "degrees" });
+  t.equal(grid.features.length, 9);
+  t.end();
+});

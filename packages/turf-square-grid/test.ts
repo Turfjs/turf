@@ -60,3 +60,14 @@ test("square-grid", (t) => {
   }
   t.end();
 });
+
+test("square-grid -- bbox an exact multiple of cellSide", (t) => {
+  // 0.3 / 0.1 is 2.9999999999999996 in floating point
+  const grid = squareGrid([0, 0, 0.3, 0.3], 0.1, { units: "degrees" });
+  t.equal(grid.features.length, 9);
+  t.equal(
+    squareGrid([0, 0, 0.7, 0.7], 0.1, { units: "degrees" }).features.length,
+    49
+  );
+  t.end();
+});

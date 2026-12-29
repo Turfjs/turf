@@ -70,3 +70,10 @@ test("point-grid -- #1177", (t) => {
 
   t.end();
 });
+
+test("point-grid -- bbox an exact multiple of cellSide", (t) => {
+  // 0.3 / 0.1 is 2.9999999999999996 in floating point
+  const grid = pointGrid([0, 0, 0.3, 0.3], 0.1, { units: "degrees" });
+  t.equal(grid.features.length, 16);
+  t.end();
+});

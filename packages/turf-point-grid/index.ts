@@ -67,8 +67,8 @@ function pointGrid<P extends GeoJsonProperties = GeoJsonProperties>(
 
   var bboxWidth = east - west;
   var bboxHeight = north - south;
-  var columns = Math.floor(bboxWidth / cellWidth);
-  var rows = Math.floor(bboxHeight / cellHeight);
+  var columns = countCells(bboxWidth, cellWidth);
+  var rows = countCells(bboxHeight, cellHeight);
 
   // adjust origin of the grid
   var deltaX = (bboxWidth - columns * cellWidth) / 2;
@@ -93,4 +93,18 @@ function pointGrid<P extends GeoJsonProperties = GeoJsonProperties>(
 }
 
 export { pointGrid };
+
+/**
+ * The number of whole cells of `size` that fit in `length`. Flooring the quotient alone loses a
+ * cell when the length is an exact multiple of the size, because `0.3 / 0.1` is
+ * `2.9999999999999996`; a quotient within rounding error of a whole number counts as that number.
+ */
+function countCells(length: number, size: number): number {
+  const fits = length / size;
+  const nearest = Math.round(fits);
+  return Math.abs(fits - nearest) <= nearest * 1e-12
+    ? nearest
+    : Math.floor(fits);
+}
+
 export default pointGrid;
