@@ -57,7 +57,9 @@ function combine(
         groups.MultiPoint.properties.push(feature.properties);
         break;
       case "MultiPoint":
-        groups.MultiPoint.coordinates.push(...feature.geometry.coordinates);
+        for (const position of feature.geometry.coordinates) {
+          groups.MultiPoint.coordinates.push(position);
+        }
         groups.MultiPoint.properties.push(feature.properties);
         break;
       case "LineString":
@@ -65,9 +67,9 @@ function combine(
         groups.MultiLineString.properties.push(feature.properties);
         break;
       case "MultiLineString":
-        groups.MultiLineString.coordinates.push(
-          ...feature.geometry.coordinates
-        );
+        for (const line of feature.geometry.coordinates) {
+          groups.MultiLineString.coordinates.push(line);
+        }
         groups.MultiLineString.properties.push(feature.properties);
         break;
       case "Polygon":
@@ -75,7 +77,9 @@ function combine(
         groups.MultiPolygon.properties.push(feature.properties);
         break;
       case "MultiPolygon":
-        groups.MultiPolygon.coordinates.push(...feature.geometry.coordinates);
+        for (const polygon of feature.geometry.coordinates) {
+          groups.MultiPolygon.coordinates.push(polygon);
+        }
         groups.MultiPolygon.properties.push(feature.properties);
         break;
       default:

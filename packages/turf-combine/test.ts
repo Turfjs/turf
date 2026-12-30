@@ -325,3 +325,43 @@ test("combine -- heterogenous", function (t) {
 
   t.end();
 });
+
+test("combine -- large multi-geometries preserve order and properties", (t) => {
+  const count = 150000;
+  const line = [
+    [0, 0],
+    [1, 0],
+  ];
+  const ring = [...line, [0, 1], [0, 0]];
+  const props = { source: "large" };
+  const inputs = [
+    multiPoint([...Array(count - 1).fill([0, 0]), [1, 1]], props),
+    multiLineString(
+      [
+        ...Array(count - 1).fill(line),
+        [
+          [1, 1],
+          [2, 2],
+        ],
+      ],
+      props
+    ),
+    multiPolygon(
+      [...Array(count - 1).fill([ring]), [[...ring].reverse()]],
+      props
+    ),
+  ];
+
+  for (const input of inputs) {
+    const result = combine(featureCollection<typeof input.geometry>([input]));
+    const output = result.features[0];
+    t.equal(output.geometry.type, input.geometry.type);
+    t.equal(output.geometry.coordinates.length, count);
+    t.deepEqual(
+      output.geometry.coordinates[count - 1],
+      input.geometry.coordinates[count - 1]
+    );
+    t.deepEqual(output.properties?.collectedProperties, [props]);
+  }
+  t.end();
+});
