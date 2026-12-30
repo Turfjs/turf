@@ -44,8 +44,10 @@ function bboxPolygon<P extends GeoJsonProperties = GeoJsonProperties>(
   const topRight = [east, north];
   const lowRight = [east, south];
 
+  // Use a distinct array for the closing vertex so in-place coordinate
+  // mutators (e.g. transformScale with mutate: true) do not transform it twice.
   return polygon(
-    [[lowLeft, lowRight, topRight, topLeft, lowLeft]],
+    [[lowLeft, lowRight, topRight, topLeft, [west, south]]],
     options.properties,
     { bbox, id: options.id }
   );
