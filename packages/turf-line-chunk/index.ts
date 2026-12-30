@@ -53,12 +53,19 @@ function lineChunk<T extends LineString | MultiLineString>(
 
   // Flatten each feature to simple LineString
   flattenEach(geojson, (feature) => {
+    let line: Feature<LineString> = feature;
     // reverses coordinates to start the first chunked segment at the end
     if (reverse) {
-      feature.geometry.coordinates = feature.geometry.coordinates.reverse();
+      line = {
+        ...line,
+        geometry: {
+          ...line.geometry,
+          coordinates: line.geometry.coordinates.slice().reverse(),
+        },
+      };
     }
 
-    sliceLineSegments(feature, segmentLength, units, (segment) => {
+    sliceLineSegments(line, segmentLength, units, (segment) => {
       results.push(segment);
     });
   });
