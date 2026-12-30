@@ -159,11 +159,46 @@ function checkPolygonAgainstOthers(
     // boundary intersection with disjoint interiors is valid. This needs
     // an explicit check because booleanCrosses reports a point touch
     // between a polygon and the other polygon's exterior ring as a cross.
-    if (lineIntersect(polyToCheck, otherPoly).features.length === 1) continue;
+    // A shared piece of edge is not a point touch, even if lineIntersect
+    // reports a single point for it.
+    if (
+      lineIntersect(polyToCheck, otherPoly).features.length === 1 &&
+      !shareEdge(poly, geom[i])
+    )
+      continue;
 
     if (booleanCrosses(polyToCheck, lineString(geom[i][0]))) return false;
   }
   return true;
+}
+
+function shareEdge(poly1: Position[][], poly2: Position[][]) {
+  return poly1.some((ring1) =>
+    ring1.some(
+      (a, i) =>
+        i > 0 &&
+        poly2.some((ring2) =>
+          ring2.some(
+            (b, j) => j > 0 && overlap(ring1[i - 1], a, ring2[j - 1], b)
+          )
+        )
+    )
+  );
+}
+
+// Do two segments share more than a single point? The comparison is exact,
+// so this finds segments that are exactly collinear.
+function overlap(a: Position, b: Position, c: Position, d: Position) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  if (dx === 0 && dy === 0) return false;
+  if (dx * (c[1] - a[1]) !== dy * (c[0] - a[0])) return false;
+  if (dx * (d[1] - a[1]) !== dy * (d[0] - a[0])) return false;
+  const k = Math.abs(dx) >= Math.abs(dy) ? 0 : 1;
+  return (
+    Math.max(Math.min(a[k], b[k]), Math.min(c[k], d[k])) <
+    Math.min(Math.max(a[k], b[k]), Math.max(c[k], d[k]))
+  );
 }
 
 function hasVertexStrictlyInside(
