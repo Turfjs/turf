@@ -6,6 +6,9 @@ const pts = points([
   [0, 5],
 ]);
 const stdEllipse = standardDeviationalEllipse(pts);
+standardDeviationalEllipse(pts, { ellipseSize: 2, steps: 128 });
+// @ts-expect-error Only 1, 2 and 3 standard deviations are supported.
+standardDeviationalEllipse(pts, { ellipseSize: 4 });
 
 // Access custom properties
 // It's correct to use optional chaining here ?. as even though the function
