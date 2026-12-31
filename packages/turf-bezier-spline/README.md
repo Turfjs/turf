@@ -16,8 +16,12 @@ The bezier spline implementation is by [Leszek Rybicki][3].
 *   `options` **[Object][5]** Optional parameters (optional, default `{}`)
 
     *   `options.properties` **[Object][5]** Translate properties to output (optional, default `{}`)
-    *   `options.resolution` **[number][6]** time in milliseconds between points (optional, default `10000`)
-    *   `options.sharpness` **[number][6]** a measure of how curvy the path should be between splines (optional, default `0.85`)
+    *   `options.resolution` **[number][6]** Simulated duration of the entire curve in milliseconds.
+        Use a positive multiple of 200 to include the final input point. Each additional
+        200 adds 10 points. For example, 1000 gives 51 points and 10000 gives 501. (optional, default `10000`)
+    *   `options.sharpness` **[number][6]** Controls how much the curve bends at each interior vertex.
+        Small positive values keep the curve close to the input line. Values near 1
+        round the corners more. A value of 0 uses the default. (optional, default `0.85`)
 
 ### Examples
 
