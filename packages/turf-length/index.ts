@@ -1,13 +1,13 @@
 import { Feature, FeatureCollection, GeometryCollection } from "geojson";
 import { distance } from "@turf/distance";
-import { Units } from "@turf/helpers";
+import { Lines, Units } from "@turf/helpers";
 import { segmentReduce } from "@turf/meta";
 
 /**
- * Takes a {@link GeoJSON} and measures its length in the specified units, {@link (Multi)Point}'s distance are ignored.
+ * Measures the total length of line segments in the specified units. Points are ignored.
  *
  * @function
- * @param {Feature<LineString|MultiLineString>} geojson GeoJSON to measure
+ * @param {Feature|FeatureCollection|GeometryCollection|LineString|MultiLineString|Polygon|MultiPolygon} geojson GeoJSON to measure
  * @param {Object} [options={}] Optional parameters
  * @param {Units} [options.units=kilometers] Supports all valid Turf {@link https://turfjs.org/docs/api/types/Units Units}.
  * @returns {number} length of GeoJSON
@@ -20,7 +20,7 @@ import { segmentReduce } from "@turf/meta";
  * line.properties.distance = length;
  */
 function length(
-  geojson: Feature<any> | FeatureCollection<any> | GeometryCollection,
+  geojson: Feature<any> | FeatureCollection<any> | GeometryCollection | Lines,
   options: {
     units?: Units;
   } = {}
