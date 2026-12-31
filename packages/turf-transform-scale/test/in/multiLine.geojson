@@ -2,7 +2,7 @@
   "type": "Feature",
   "properties": {
     "factor": 1.8,
-    "origin": "topleft"
+    "origin": "nw"
   },
   "geometry": {
     "type": "MultiLineString",

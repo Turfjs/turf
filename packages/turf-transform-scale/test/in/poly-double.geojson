@@ -2,7 +2,7 @@
   "type": "Feature",
   "properties": {
     "factor": 2,
-    "origin": "bottomleft"
+    "origin": "sw"
   },
   "geometry": {
     "type": "Polygon",
