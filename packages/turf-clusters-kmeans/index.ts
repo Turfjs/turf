@@ -9,8 +9,9 @@ type KmeansProps = GeoJsonProperties & {
 };
 
 /**
- * Takes a set of {@link Point|points} and partition them into clusters using the k-mean .
- * It uses the [k-means algorithm](https://en.wikipedia.org/wiki/K-means_clustering)
+ * Groups {@link Point|points} using the [k-means algorithm](https://en.wikipedia.org/wiki/K-means_clustering).
+ * The algorithm uses Euclidean distance between the input coordinates
+ * without accounting for the Earth's curvature.
  *
  * @function
  * @param {FeatureCollection<Point>} points to be clustered
