@@ -32,9 +32,9 @@ declare interface StandardDeviationalEllipse extends Feature<Polygon> {
 /**
  * Takes a collection of features and returns a standard deviational ellipse,
  * also known as a “directional distribution.” The standard deviational ellipse
- * aims to show the direction and the distribution of a dataset by drawing
- * an ellipse that contains about one standard deviation’s worth (~ 70%) of the
- * data.
+ * shows the direction and spread of a dataset. The ellipse size scales both
+ * semi-axes without changing the center or orientation. The percentage of
+ * points inside the polygon is calculated from the input data.
  *
  * This module mirrors the functionality of {@link http://desktop.arcgis.com/en/arcmap/10.3/tools/spatial-statistics-toolbox/directional-distribution.htm|Directional Distribution}
  * in ArcGIS and the {@link http://arken.nmbu.no/~havatv/gis/qgisplugins/SDEllipse/|QGIS Standard Deviational Ellipse Plugin}
@@ -54,14 +54,15 @@ declare interface StandardDeviationalEllipse extends Feature<Polygon> {
  * @param {FeatureCollection<Point>} points GeoJSON points
  * @param {Object} [options={}] Optional parameters
  * @param {string} [options.weight] the property name used to weight the center
+ * @param {number} [options.ellipseSize=1] number of standard deviations along each semi-axis (1, 2, or 3)
  * @param {number} [options.steps=64] number of steps for the polygon
  * @param {Object} [options.properties={}] properties to pass to the resulting ellipse
- * @returns {Feature<Polygon>} an elliptical Polygon that includes approximately 1 SD of the dataset within it.
+ * @returns {Feature<Polygon>} an elliptical Polygon at the requested size
  * @example
  *
  * const bbox = [-74, 40.72, -73.98, 40.74];
  * const points = turf.randomPoint(400, {bbox: bbox});
- * const sdEllipse = turf.standardDeviationalEllipse(points);
+ * const sdEllipse = turf.standardDeviationalEllipse(points, { ellipseSize: 2 });
  *
  * //addToMap
  * const addToMap = [points, sdEllipse];
@@ -72,17 +73,21 @@ function standardDeviationalEllipse(
   options?: {
     properties?: GeoJsonProperties;
     weight?: string;
+    ellipseSize?: 1 | 2 | 3;
     steps?: number;
   }
 ): StandardDeviationalEllipse {
   // Optional params
   options = options || {};
   if (!isObject(options)) throw new Error("options is invalid");
+  const { ellipseSize = 1 } = options;
   const steps = options.steps || 64;
   const weightTerm = options.weight;
   const properties = options.properties || {};
 
   // Validation:
+  if (![1, 2, 3].includes(ellipseSize))
+    throw new Error("ellipseSize must be 1, 2, or 3");
   if (!isNumber(steps)) throw new Error("steps must be a number");
   if (!isObject(properties)) throw new Error("properties must be a number");
 
@@ -139,8 +144,8 @@ function standardDeviationalEllipse(
     weightsum += weight;
   });
 
-  const sigmaX = Math.sqrt((2 * sigmaXsum) / weightsum);
-  const sigmaY = Math.sqrt((2 * sigmaYsum) / weightsum);
+  const sigmaX = Math.sqrt((2 * sigmaXsum) / weightsum) * ellipseSize;
+  const sigmaY = Math.sqrt((2 * sigmaYsum) / weightsum) * ellipseSize;
 
   const theEllipse: Feature<Polygon> = ellipse(meanCenter, sigmaX, sigmaY, {
     units: "degrees",
