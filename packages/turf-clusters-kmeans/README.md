@@ -4,8 +4,9 @@
 
 ## clustersKmeans
 
-Takes a set of [points][1] and partition them into clusters using the k-mean .
-It uses the [k-means algorithm][2]
+Groups [points][1] using the [k-means algorithm][2].
+The algorithm uses Euclidean distance between the input coordinates
+without accounting for the Earth's curvature.
 
 ### Parameters
 
