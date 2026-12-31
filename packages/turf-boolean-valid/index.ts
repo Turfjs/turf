@@ -5,6 +5,7 @@ import { booleanDisjoint } from "@turf/boolean-disjoint";
 import { booleanCrosses } from "@turf/boolean-crosses";
 import { lineIntersect } from "@turf/line-intersect";
 import { booleanPointOnLine as isPointOnLine } from "@turf/boolean-point-on-line";
+import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
 
 const GEOMETRY_COLLECTION_ENTRY_ALLOWED_TYPES = new Set([
   "Point",
@@ -61,12 +62,14 @@ function booleanValid(feature: Feature<any> | Geometry) {
         if (coords[i].length < 4) return false;
         if (!checkRingsClose(coords[i])) return false;
         if (checkRingsForSpikesPunctures(coords[i])) return false;
+        if (checkRingSelfIntersects(coords[i])) return false;
         if (i > 0) {
           if (
             lineIntersect(polygon([coords[0]]), polygon([coords[i]])).features
               .length > 1
           )
             return false;
+          if (!checkHoleInsideExterior(coords[0], coords[i])) return false;
         }
       }
       return true;
@@ -78,6 +81,7 @@ function booleanValid(feature: Feature<any> | Geometry) {
           if (poly[ii].length < 4) return false;
           if (!checkRingsClose(poly[ii])) return false;
           if (checkRingsForSpikesPunctures(poly[ii])) return false;
+          if (checkRingSelfIntersects(poly[ii])) return false;
           if (ii === 0) {
             if (!checkPolygonAgainstOthers(poly, geom.coordinates, i))
               return false;
@@ -88,6 +92,7 @@ function booleanValid(feature: Feature<any> | Geometry) {
                 .length > 1
             )
               return false;
+            if (!checkHoleInsideExterior(poly[0], poly[ii])) return false;
           }
         }
       }
@@ -132,6 +137,79 @@ function checkRingsForSpikesPunctures(geom: Position[]) {
     }
   }
   return false;
+}
+
+// A ring must be simple: non-adjacent segments may not cross or touch, and
+// the ring must enclose an area. The spike/puncture check above only tests
+// vertices against later segments, so a crossing between segment interiors
+// (e.g. a bowtie ring) would otherwise pass.
+function checkRingSelfIntersects(geom: Position[]) {
+  var segments = geom.length - 1;
+  var area = 0;
+  for (var i = 0; i < segments; i++) {
+    area += geom[i][0] * geom[i + 1][1] - geom[i + 1][0] * geom[i][1];
+  }
+  if (area === 0) return true;
+  for (var a = 0; a < segments; a++) {
+    for (var b = a + 1; b < segments; b++) {
+      // Adjacent segments share a vertex; the first and last segments meet
+      // at the closing position.
+      if (b === a + 1) continue;
+      if (a === 0 && b === segments - 1) continue;
+      if (segmentsIntersect(geom[a], geom[a + 1], geom[b], geom[b + 1]))
+        return true;
+    }
+  }
+  return false;
+}
+
+function segmentsIntersect(
+  p1: Position,
+  p2: Position,
+  p3: Position,
+  p4: Position
+) {
+  var d1 = direction(p3, p4, p1);
+  var d2 = direction(p3, p4, p2);
+  var d3 = direction(p1, p2, p3);
+  var d4 = direction(p1, p2, p4);
+  if (
+    ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+    ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+  )
+    return true;
+  // Collinear cases: an endpoint lying on the other segment is an
+  // intersection (touching or overlapping).
+  if (d1 === 0 && onSegment(p3, p1, p4)) return true;
+  if (d2 === 0 && onSegment(p3, p2, p4)) return true;
+  if (d3 === 0 && onSegment(p1, p3, p2)) return true;
+  if (d4 === 0 && onSegment(p1, p4, p2)) return true;
+  return false;
+}
+
+function direction(a: Position, b: Position, c: Position) {
+  return (c[0] - a[0]) * (b[1] - a[1]) - (b[0] - a[0]) * (c[1] - a[1]);
+}
+
+function onSegment(a: Position, point: Position, b: Position) {
+  return (
+    point[0] >= Math.min(a[0], b[0]) &&
+    point[0] <= Math.max(a[0], b[0]) &&
+    point[1] >= Math.min(a[1], b[1]) &&
+    point[1] <= Math.max(a[1], b[1])
+  );
+}
+
+// An interior ring must lie inside the exterior ring. Counting boundary
+// intersections is not enough: a hole completely outside (or enclosing) the
+// exterior ring intersects it zero times and would otherwise pass. Touching
+// the exterior at a vertex stays valid, so boundary points count as inside.
+function checkHoleInsideExterior(exterior: Position[], hole: Position[]) {
+  var exteriorPolygon = polygon([exterior]);
+  for (var i = 0; i < hole.length - 1; i++) {
+    if (!booleanPointInPolygon(hole[i], exteriorPolygon)) return false;
+  }
+  return true;
 }
 
 function checkPolygonAgainstOthers(
