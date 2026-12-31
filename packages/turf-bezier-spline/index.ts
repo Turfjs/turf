@@ -14,8 +14,12 @@ import { Spline } from "./lib/spline.js";
  * @param {Feature<LineString>} line input LineString
  * @param {Object} [options={}] Optional parameters
  * @param {Object} [options.properties={}] Translate properties to output
- * @param {number} [options.resolution=10000] time in milliseconds between points
- * @param {number} [options.sharpness=0.85] a measure of how curvy the path should be between splines
+ * @param {number} [options.resolution=10000] Simulated duration of the entire curve in milliseconds.
+ * Use a positive multiple of 200 to include the final input point. Each additional
+ * 200 adds 10 points. For example, 1000 gives 51 points and 10000 gives 501.
+ * @param {number} [options.sharpness=0.85] Controls how much the curve bends at each interior vertex.
+ * Small positive values keep the curve close to the input line. Values near 1
+ * round the corners more. A value of 0 uses the default.
  * @returns {Feature<LineString>} curved line
  * @example
  * var line = turf.lineString([
