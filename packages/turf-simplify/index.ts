@@ -148,10 +148,22 @@ function simplifyPolygon(
     let simpleRing = simplifyJS(ring, ringTolerance, highQuality);
 
     // If simplified ring isn't valid (has been over simplified) reduce the
-    // tolerance by 1% and try again.
-    while (!checkValidity(simpleRing) && ringTolerance >= Number.EPSILON) {
+    // tolerance by 1% and try again. Bound the total retry work, though:
+    // when the tolerance is many orders of magnitude larger than the ring
+    // itself (for example a microscopic ring simplified with the default
+    // tolerance), 1% steps need thousands of full passes over the ring
+    // before it becomes valid. Once the budget is spent the ring is
+    // returned unchanged below, as it already is when no tolerance works.
+    const maxAttempts = Math.max(10, Math.floor(2_000_000 / ring.length));
+    let attempts = 0;
+    while (
+      !checkValidity(simpleRing) &&
+      ringTolerance >= Number.EPSILON &&
+      attempts < maxAttempts
+    ) {
       ringTolerance -= ringTolerance * 0.01;
       simpleRing = simplifyJS(ring, ringTolerance, highQuality);
+      attempts++;
     }
 
     // If ring wasn't able to be simplified in a valid way, return it unchanged.
