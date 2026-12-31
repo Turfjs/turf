@@ -13,16 +13,16 @@ import { getCoord, getGeom } from "@turf/invariant";
 // modified from: https://github.com/substack/point-in-polygon/blob/master/index.js
 // which was modified from http://www.ecse.rpi.edu/Homepages/wrf/Research/Short_Notes/pnpoly.html
 /**
- * Takes a {@link Point} and a {@link Polygon} or {@link MultiPolygon} and determines if the point
- * resides inside the polygon. The polygon can be convex or concave. The function accounts for holes.
+ * Determines whether a point lies inside a {@link Polygon} or {@link MultiPolygon}.
+ * Polygons can be convex or concave and may contain holes.
  *
  * @function
- * @param {Coord} point input point
- * @param {Feature<Polygon|MultiPolygon>} polygon input polygon or multipolygon
- * @param {Object} [options={}] Optional parameters
- * @param {boolean} [options.ignoreBoundary=false] True if polygon boundary should be ignored when determining if
- * the point is inside the polygon otherwise false.
- * @returns {boolean} `true` if the Point is inside the Polygon; `false` if the Point is not inside the Polygon
+ * @param {number[]|Point|Feature<Point>} point Point to test as a coordinate array, Point geometry, or Point feature.
+ * @param {Polygon|MultiPolygon|Feature<Polygon|MultiPolygon>} polygon Polygon or multipolygon to search within.
+ * @param {Object} [options={}] Optional parameters.
+ * @param {boolean} [options.ignoreBoundary=false] By default, points on a polygon's boundary
+ * count as inside. Set to true to count only points in the interior of a polygon.
+ * @returns {boolean} True if the point lies inside the polygon, false otherwise.
  * @example
  * var pt = turf.point([-77, 44]);
  * var poly = turf.polygon([[
