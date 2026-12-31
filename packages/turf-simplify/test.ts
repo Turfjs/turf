@@ -271,3 +271,26 @@ test("simplify - issue 1788 - infinite loop", (t) => {
 
   t.end();
 });
+
+test("simplify - microscopic ring with large tolerance", (t) => {
+  // A ring many orders of magnitude smaller than the tolerance used to
+  // need thousands of simplification passes (the tolerance only shrank
+  // by 1% per retry) before the simplified ring became valid.
+  const ring: [number, number][] = [];
+  const radius = 1e-9;
+  const points = 20000;
+  for (let i = 0; i < points; i++) {
+    const angle = (2 * Math.PI * i) / points;
+    ring.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
+  }
+  ring.push([...ring[0]]);
+  const result = simplify(polygon([ring]), { tolerance: 0.01 });
+  const simplified = result.geometry.coordinates[0];
+  t.ok(simplified.length >= 4, "returned ring is valid");
+  t.deepEqual(
+    simplified[0],
+    simplified[simplified.length - 1],
+    "simplified ring is closed"
+  );
+  t.end();
+});
