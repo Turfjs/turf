@@ -114,3 +114,98 @@ test("bbox -- null geometries", (t) => {
   t.deepEqual(bbox(feature(null)), [Infinity, Infinity, -Infinity, -Infinity]);
   t.end();
 });
+
+test("bbox -- across the antimeridian", (t) => {
+  const split = multiPolygon([
+    [
+      [
+        [170, 0],
+        [170, 10],
+        [180, 10],
+        [180, 0],
+        [170, 0],
+      ],
+    ],
+    [
+      [
+        [-180, 0],
+        [-180, 10],
+        [-170, 10],
+        [-170, 0],
+        [-180, 0],
+      ],
+    ],
+  ]);
+  const options = { antimeridian: true };
+  t.deepEqual(bbox(split), [-180, 0, 180, 10], "unchanged default");
+  t.deepEqual(bbox(split, options), [170, 0, -170, 10], "split polygon");
+
+  const fiji = featureCollection([point([177, -20]), point([-178, -16])]);
+  const cached = { ...fiji, bbox: bbox(fiji) };
+  t.equal(bbox(cached, options), cached.bbox, "preserve an existing bbox");
+  t.deepEqual(
+    bbox(cached, { ...options, recompute: true }),
+    [177, -20, -178, -16],
+    "recompute the RFC 7946 section 5.2 example"
+  );
+  t.deepEqual(
+    bbox(
+      multiLineString([
+        [
+          [170, 0],
+          [180, 5],
+        ],
+        [
+          [-180, 5],
+          [-170, 10],
+        ],
+      ]),
+      options
+    ),
+    [170, 0, -170, 10],
+    "split line"
+  );
+  t.end();
+});
+
+test("bbox -- preserve continuous longitude ranges", (t) => {
+  const options = { antimeridian: true };
+  const wide = lineString([
+    [-170, 0],
+    [170, 1],
+  ]);
+  t.deepEqual(bbox(wide, options), [-170, 0, 170, 1], "uncut line");
+  const parts = featureCollection([
+    lineString([
+      [-170, 0],
+      [100, 1],
+    ]),
+    lineString([
+      [-50, 3],
+      [0, 2],
+    ]),
+    lineString([
+      [170, -1],
+      [180, 0],
+    ]),
+  ]);
+  t.deepEqual(
+    bbox(parts, options),
+    [170, -1, 100, 3],
+    "an inner range does not shrink its enclosing range"
+  );
+  t.deepEqual(
+    bbox(
+      featureCollection([point([120, 1]), point([-120, 2]), point([0, 3])]),
+      options
+    ),
+    [-120, 1, 120, 3],
+    "prefer the ordinary box on equal spans"
+  );
+  t.deepEqual(
+    bbox(featureCollection([point([181, 0]), point([-10, 1])]), options),
+    [-10, 0, 181, 1],
+    "do not wrap out-of-range longitudes"
+  );
+  t.end();
+});

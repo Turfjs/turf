@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Generates a bounding box around a GeoJSON feature.",
   "author": "Turf Authors",
+  "contributors": [
+    "Szarx <@Szarx>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
