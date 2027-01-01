@@ -9,10 +9,10 @@ import { truncate } from "@turf/truncate";
 import { pointGrid } from "@turf/point-grid";
 import { getCoords } from "@turf/invariant";
 import { randomPolygon } from "@turf/random";
-import { lineString } from "@turf/helpers";
+import { featureCollection, lineString, point } from "@turf/helpers";
 import { matrixToGrid } from "./lib/matrix-to-grid.js";
 import { isolines } from "./index.js";
-import { FeatureCollection, Point } from "geojson";
+import { Feature, FeatureCollection, Point } from "geojson";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -179,5 +179,98 @@ test("isolines -- checks for usable grid", (t) => {
   t.throws(() => {
     isolines(input, [0, 1], { zProperty: "z" });
   });
+  t.end();
+});
+
+test("isolines -- non-uniform latitude grid (#2466)", (t) => {
+  const mercatorYToLat = (tileY: number, z: number) => {
+    const n = Math.PI - (2 * Math.PI * tileY) / Math.pow(2, z);
+    return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  };
+
+  const z = 3;
+  const tx = 1;
+  const ty = 3;
+  const steps = 16;
+  const features: Feature<Point>[] = [];
+  const rowLats: number[] = [];
+
+  for (let r = 0; r <= steps; r++) {
+    const lat = mercatorYToLat(ty + 1 - r / steps, z);
+    rowLats.push(lat);
+    for (let c = 0; c <= steps; c++) {
+      const lon = ((tx + c / steps) / Math.pow(2, z)) * 360 - 180;
+      features.push(point([lon, lat], { temp: r }));
+    }
+  }
+
+  const lines = isolines(featureCollection(features), [steps / 2], {
+    zProperty: "temp",
+  });
+  const coords = lines.features[0].geometry.coordinates.flat();
+  const expectedLat = rowLats[steps / 2];
+
+  t.assert(coords.length > 0, "produces contour coordinates");
+  for (const coord of coords) {
+    t.assert(
+      Math.abs(coord[1] - expectedLat) < 1e-12,
+      `contour latitude ${coord[1]} matches row latitude ${expectedLat}`
+    );
+  }
+  t.end();
+});
+
+test("isolines -- non-uniform longitude and trapezoidal grids", (t) => {
+  // Non-uniform spacing on both axes
+  const lons = [0, 1, 5];
+  const lats = [0, 1, 5];
+  const xRamp = featureCollection(
+    lats.flatMap((lat) =>
+      lons.map((lon, col) => point([lon, lat], { z: col * 10 }))
+    )
+  );
+  const xLines = isolines(xRamp, [5, 15], { zProperty: "z" });
+  const xCoords5 = xLines.features[0].geometry.coordinates.flat();
+  const xCoords15 = xLines.features[1].geometry.coordinates.flat();
+
+  t.assert(xCoords5.length > 0, "produces break 5 contour");
+  for (const coord of xCoords5) {
+    t.assert(
+      Math.abs(coord[0] - 0.5) < 1e-12,
+      `break 5 longitude ${coord[0]} matches 0.5`
+    );
+  }
+  t.assert(xCoords15.length > 0, "produces break 15 contour");
+  for (const coord of xCoords15) {
+    t.assert(
+      Math.abs(coord[0] - 3) < 1e-12,
+      `break 15 longitude ${coord[0]} matches 3`
+    );
+  }
+
+  // Trapezoidal grid where column longitudes widen at higher latitude
+  const trapezoid = featureCollection([
+    point([0, 0], { z: 0 }),
+    point([1, 0], { z: 10 }),
+    point([2, 0], { z: 20 }),
+    point([0, 10], { z: 0 }),
+    point([2, 10], { z: 10 }),
+    point([4, 10], { z: 20 }),
+  ]);
+  const trapLines = isolines(trapezoid, [10], { zProperty: "z" });
+  const trapCoords = trapLines.features[0].geometry.coordinates.flat();
+  const southPoint = trapCoords.find((c) => Math.abs(c[1] - 0) < 1e-12);
+  const northPoint = trapCoords.find((c) => Math.abs(c[1] - 10) < 1e-12);
+
+  t.assert(southPoint, "has contour vertex on southern edge");
+  t.assert(
+    southPoint && Math.abs(southPoint[0] - 1) < 1e-12,
+    `southern edge longitude ${southPoint?.[0]} matches 1`
+  );
+  t.assert(northPoint, "has contour vertex on northern edge");
+  t.assert(
+    northPoint && Math.abs(northPoint[0] - 2) < 1e-12,
+    `northern edge longitude ${northPoint?.[0]} matches 2`
+  );
   t.end();
 });

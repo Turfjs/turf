@@ -48,12 +48,29 @@ export function gridToMatrix(
 
   var pointsMatrix = sortPointsByLatLng(grid, flip);
 
-  var matrix = [];
+  return pointsMatrixToValues(pointsMatrix, zProperty, flags);
+}
+
+/**
+ * Extracts a 2D numeric matrix of `zProperty` values from a sorted 2D point grid
+ *
+ * @private
+ * @param {Array<Array<Feature<Point>>>} pointsMatrix points ordered by latitude and longitude
+ * @param {string} [zProperty='elevation'] the property name in `points` from which z-values will be pulled
+ * @param {boolean} [flags=false] adds a `matrixPosition` array field ([row, column]) to point properties
+ * @returns {Array<Array<number>>} matrix of property values
+ */
+export function pointsMatrixToValues(
+  pointsMatrix: Feature<Point>[][],
+  zProperty = "elevation",
+  flags = false
+): number[][] {
+  var matrix: number[][] = [];
   // create property matrix from sorted points
   // looping order matters here
   for (var r = 0; r < pointsMatrix.length; r++) {
     var pointRow = pointsMatrix[r];
-    var row = [];
+    var row: number[] = [];
     for (var c = 0; c < pointRow.length; c++) {
       var point = pointRow[c];
       if (point.properties == null) {
@@ -79,7 +96,10 @@ export function gridToMatrix(
  * @param {boolean} [flip=false] returns the matrix upside-down
  * @returns {Array<Array<Point>>} points ordered by latitude and longitude
  */
-function sortPointsByLatLng(points: FeatureCollection<Point>, flip: boolean) {
+export function sortPointsByLatLng(
+  points: FeatureCollection<Point>,
+  flip: boolean
+): Feature<Point>[][] {
   var pointsByLatitude: Record<number | string, Feature<Point>[]> = {};
 
   // divide points by rows with the same latitude
