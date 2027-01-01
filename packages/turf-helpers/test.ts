@@ -23,6 +23,7 @@ import {
   isNumber,
   earthRadius,
   removeBbox,
+  validateId,
 } from "./index.js";
 import * as turf from "./index.js";
 
@@ -844,5 +845,16 @@ test("turf-helpers -- Issue #1284 - Prevent mutating Properties", (t) => {
 
   // New Features should contain empty properties {}
   t.deepEqual(feature(coord).properties, {});
+  t.end();
+});
+
+test("validateId", (t) => {
+  t.doesNotThrow(() => validateId(0), "id 0 is valid");
+  t.doesNotThrow(() => validateId(5), "numeric id is valid");
+  t.doesNotThrow(() => validateId("Foo"), "string id is valid");
+  t.throws(() => validateId(null), /id is required/, "null id throws");
+  t.throws(() => validateId(undefined), /id is required/, "undefined id throws");
+  t.throws(() => validateId(""), /id is required/, "empty id throws");
+  t.throws(() => validateId(NaN), /id must be a number or a string/, "NaN id throws");
   t.end();
 });
