@@ -1,8 +1,10 @@
-import { bbox } from "@turf/bbox";
 import { coordEach } from "@turf/meta";
 import { collectionOf } from "@turf/invariant";
 import { multiLineString, featureCollection, isObject } from "@turf/helpers";
-import { gridToMatrix } from "./lib/grid-to-matrix.js";
+import {
+  pointsMatrixToValues,
+  sortPointsByLatLng,
+} from "./lib/grid-to-matrix.js";
 import {
   FeatureCollection,
   Point,
@@ -67,7 +69,8 @@ function isolines(
     throw new Error("breaksProperties must be an Array");
 
   // Isoline methods
-  const matrix = gridToMatrix(pointGrid, { zProperty: zProperty, flip: true });
+  const pointsMatrix = sortPointsByLatLng(pointGrid, true);
+  const matrix = pointsMatrixToValues(pointsMatrix, zProperty, false);
 
   // A quick note on what 'top' and 'bottom' mean in coordinate system of `matrix`:
   // Remember that the southern hemisphere is represented by negative numbers,
@@ -75,10 +78,10 @@ function isolines(
 
   // check that the resulting matrix has consistent x and y dimensions and
   // has at least a 2x2 size so that we can actually build grid squares
-  const dx = matrix[0].length;
-  if (matrix.length < 2 || dx < 2) {
+  if (matrix.length < 2 || matrix[0].length < 2) {
     throw new Error("Matrix of points must be at least 2x2");
   }
+  const dx = matrix[0].length;
   for (let i = 1; i < matrix.length; i++) {
     if (matrix[i].length !== dx) {
       throw new Error("Matrix of points is not uniform in the x dimension");
@@ -92,7 +95,7 @@ function isolines(
     commonProperties,
     breaksProperties
   );
-  const scaledIsolines = rescaleIsolines(createdIsoLines, matrix, pointGrid);
+  const scaledIsolines = rescaleIsolines(createdIsoLines, pointsMatrix);
 
   return featureCollection(scaledIsolines);
 }
@@ -345,40 +348,42 @@ function isoContours(
   }
 }
 
+function lerp(a: number, b: number, t: number): number {
+  if (t === 0) return a;
+  if (t === 1) return b;
+  return a + (b - a) * t;
+}
+
 /**
- * Translates and scales isolines
+ * Translates and scales isolines from matrix coordinates back to the grid's geographic coordinates
  *
  * @private
  * @param {Array<MultiLineString>} createdIsoLines to be rescaled
- * @param {Array<Array<number>>} matrix Grid Data
- * @param {Object} points Points by Latitude
+ * @param {Array<Array<Feature<Point>>>} pointsMatrix sorted 2D grid of input points
  * @returns {Array<MultiLineString>} isolines
  */
 function rescaleIsolines(
   createdIsoLines: Feature<MultiLineString>[],
-  matrix: number[][],
-  points: FeatureCollection<Point>
+  pointsMatrix: Feature<Point>[][]
 ) {
-  // get dimensions (on the map) of the original grid
-  const gridBbox = bbox(points); // [ minX, minY, maxX, maxY ]
-  const originalWidth = gridBbox[2] - gridBbox[0];
-  const originalHeigth = gridBbox[3] - gridBbox[1];
-
-  // get origin, which is the first point of the last row on the rectangular data on the map
-  const x0 = gridBbox[0];
-  const y0 = gridBbox[1];
-
-  // get number of cells per side
-  const matrixWidth = matrix[0].length - 1;
-  const matrixHeight = matrix.length - 1;
-
-  // calculate the scaling factor between matrix and rectangular grid on the map
-  const scaleX = originalWidth / matrixWidth;
-  const scaleY = originalHeigth / matrixHeight;
+  const maxRow = pointsMatrix.length - 2;
+  const maxCol = pointsMatrix[0].length - 2;
 
   const resize = (point: number[]) => {
-    point[0] = point[0] * scaleX + x0;
-    point[1] = point[1] * scaleY + y0;
+    const x = point[0];
+    const y = point[1];
+    const col = Math.max(0, Math.min(Math.floor(x), maxCol));
+    const row = Math.max(0, Math.min(Math.floor(y), maxRow));
+    const fx = x - col;
+    const fy = y - row;
+
+    const p00 = pointsMatrix[row][col].geometry.coordinates;
+    const p10 = pointsMatrix[row][col + 1].geometry.coordinates;
+    const p01 = pointsMatrix[row + 1][col].geometry.coordinates;
+    const p11 = pointsMatrix[row + 1][col + 1].geometry.coordinates;
+
+    point[0] = lerp(lerp(p00[0], p10[0], fx), lerp(p01[0], p11[0], fx), fy);
+    point[1] = lerp(lerp(p00[1], p10[1], fx), lerp(p01[1], p11[1], fx), fy);
   };
 
   // resize and shift each point/line of the createdIsoLines
