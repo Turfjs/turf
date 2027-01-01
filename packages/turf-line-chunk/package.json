@@ -7,7 +7,8 @@
     "Tim Channell <@tcql>",
     "Rowan Winsemius <@rowanwins>",
     "Denis Carriere <@DenisCarriere>",
-    "Daniel Pulido <@dpmcmlxxvi>"
+    "Daniel Pulido <@dpmcmlxxvi>",
+    "Bharat Kaurav <@TheNetherWatcher>"
   ],
   "license": "MIT",
   "bugs": {
@@ -61,8 +62,8 @@
     "write-json-file": "catalog:"
   },
   "dependencies": {
+    "@turf/distance": "workspace:*",
     "@turf/helpers": "workspace:*",
-    "@turf/length": "workspace:*",
     "@turf/line-slice-along": "workspace:*",
     "@turf/meta": "workspace:*",
     "@types/geojson": "catalog:"

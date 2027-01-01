@@ -1,4 +1,4 @@
-import { length } from "@turf/length";
+import { distance } from "@turf/distance";
 import { lineSliceAlong } from "@turf/line-slice-along";
 import { flattenEach } from "@turf/meta";
 import { featureCollection, isObject, Units } from "@turf/helpers";
@@ -81,7 +81,16 @@ function sliceLineSegments(
   units: Units,
   callback: (feature: Feature<LineString>) => void
 ): void {
-  var lineLength = length(line, { units: units });
+  const coords = line.geometry.coordinates;
+
+  // Distance along the line to each vertex
+  const travelled = [0];
+  for (let i = 1; i < coords.length; i++) {
+    travelled.push(
+      travelled[i - 1] + distance(coords[i - 1], coords[i], { units })
+    );
+  }
+  const lineLength = travelled[travelled.length - 1];
 
   // If the line is shorter than the segment length then the orginal line is returned.
   if (lineLength <= segmentLength) {
@@ -95,12 +104,24 @@ function sliceLineSegments(
     numberOfSegments = Math.floor(numberOfSegments) + 1;
   }
 
-  for (var i = 0; i < numberOfSegments; i++) {
-    var outline = lineSliceAlong(
-      line,
-      segmentLength * i,
-      segmentLength * (i + 1),
-      { units: units }
+  // Only pass the vertices around each chunk to lineSliceAlong, as it walks the
+  // line from its first vertex every time.
+  let first = 0;
+  let last = 0;
+  for (let i = 0; i < numberOfSegments; i++) {
+    const start = segmentLength * i;
+    const stop = segmentLength * (i + 1);
+
+    // First vertices at or after the start and the end of the chunk
+    while (first < coords.length - 1 && travelled[first] < start) first++;
+    while (last < coords.length - 1 && travelled[last] < stop) last++;
+    const from = travelled[first] > start ? first - 1 : first;
+
+    const outline = lineSliceAlong(
+      { type: "LineString", coordinates: coords.slice(from, last + 1) },
+      start - travelled[from],
+      stop - travelled[from],
+      { units }
     );
     callback(outline);
   }

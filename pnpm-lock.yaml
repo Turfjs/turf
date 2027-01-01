@@ -3368,12 +3368,12 @@ importers:
 
   packages/turf-line-chunk:
     dependencies:
+      '@turf/distance':
+        specifier: workspace:*
+        version: link:../turf-distance
       '@turf/helpers':
         specifier: workspace:*
         version: link:../turf-helpers
-      '@turf/length':
-        specifier: workspace:*
-        version: link:../turf-length
       '@turf/line-slice-along':
         specifier: workspace:*
         version: link:../turf-line-slice-along
