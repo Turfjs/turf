@@ -64,6 +64,8 @@ function lineSliceAlong(
       overshot = stopDist - travelled;
       if (!overshot) {
         slice.push(coords[i]);
+        // A zero-length slice at a vertex still needs two positions.
+        if (startDist === stopDist) slice.push([...coords[i]]);
         return lineString(slice);
       }
       direction = bearing(coords[i], coords[i - 1]) - 180;
