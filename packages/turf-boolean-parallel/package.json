@@ -4,7 +4,8 @@
   "description": "Determine whether each segment of a line is parallel to the correspondent segment of another line.",
   "author": "Turf Authors",
   "contributors": [
-    "Stefano Borghi <@stebogit>"
+    "Stefano Borghi <@stebogit>",
+    "Bhavesh Sharma <@Bhavesh189>"
   ],
   "license": "MIT",
   "bugs": {
