@@ -115,6 +115,10 @@ function distanceWeight(
       const rowSum = weights[i].reduce((sum: number, currentVal: number) => {
         return sum + currentVal;
       }, 0);
+      // A feature with no neighbors keeps its zero weights.
+      if (rowSum === 0) {
+        continue;
+      }
       for (let j = 0; j < features.length; j++) {
         weights[i][j] = weights[i][j] / rowSum;
       }

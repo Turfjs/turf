@@ -4,6 +4,7 @@
   "description": "Calculate the influence or weight of points over an area based on their distances.",
   "author": "Turf Authors",
   "contributors": [
+    "xiex16070 <@xiex16070-jpg>",
     "Haoming Zhuang <@zhuang-hao-ming>"
   ],
   "license": "MIT",
