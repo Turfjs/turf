@@ -2,10 +2,10 @@
   "extends": "../../tsconfig.shared.json",
   "references": [
     {
-      "path": "../turf-helpers"
+      "path": "../turf-distance"
     },
     {
-      "path": "../turf-length"
+      "path": "../turf-helpers"
     },
     {
       "path": "../turf-line-slice-along"
