@@ -4,7 +4,8 @@
   "description": "Takes a Feature or FeatureCollection and returns the mean center.",
   "author": "Turf Authors",
   "contributors": [
-    "Moacir P. de Sá Pereira <@muziejus>"
+    "Moacir P. de Sá Pereira <@muziejus>",
+    "Bhavesh Sharma <@Bhavesh189>"
   ],
   "license": "MIT",
   "bugs": {

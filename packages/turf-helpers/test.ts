@@ -21,6 +21,7 @@ import {
   round,
   isObject,
   isNumber,
+  validateBBox,
   earthRadius,
   removeBbox,
 } from "./index.js";
@@ -716,6 +717,28 @@ test("turf-helpers -- isNumber", (t) => {
   t.false(isNumber(true));
   t.false(isNumber(false));
   t.false(isNumber(isNumber));
+
+  // point() and validateBBox() reject these through isNumber()
+  t.throws(
+    () => point(["", 1]),
+    /coordinates must contain numbers/,
+    "point rejects an empty-string coordinate"
+  );
+  t.throws(
+    () => point([true, 1]),
+    /coordinates must contain numbers/,
+    "point rejects a boolean coordinate"
+  );
+  t.throws(
+    () => validateBBox([true, 0, 1, 1]),
+    /bbox must only contain numbers/,
+    "validateBBox rejects a boolean"
+  );
+  t.throws(
+    () => validateBBox(["", 0, 1, 1]),
+    /bbox must only contain numbers/,
+    "validateBBox rejects an empty string"
+  );
   t.end();
 });
 
