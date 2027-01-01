@@ -147,9 +147,17 @@ function doesMultiPointCrossPoly(multiPoint: MultiPoint, polygon: Polygon) {
   var foundExtPoint = false;
   var pointLength = multiPoint.coordinates.length;
   for (let i = 0; i < pointLength && (!foundIntPoint || !foundExtPoint); i++) {
-    if (booleanPointInPolygon(point(multiPoint.coordinates[i]), polygon)) {
+    // A point on the polygon boundary is in neither the interior nor
+    // the exterior, so it cannot make the MultiPoint cross the Polygon.
+    if (
+      booleanPointInPolygon(point(multiPoint.coordinates[i]), polygon, {
+        ignoreBoundary: true,
+      })
+    ) {
       foundIntPoint = true;
-    } else {
+    } else if (
+      !booleanPointInPolygon(point(multiPoint.coordinates[i]), polygon)
+    ) {
       foundExtPoint = true;
     }
   }
