@@ -711,6 +711,10 @@ test("turf-helpers -- isNumber", (t) => {
   t.false(isNumber({}));
   t.false(isNumber([1, 2, 3]));
   t.false(isNumber([]));
+  t.false(isNumber(""));
+  t.false(isNumber(" "));
+  t.false(isNumber(true));
+  t.false(isNumber(false));
   t.false(isNumber(isNumber));
   t.end();
 });

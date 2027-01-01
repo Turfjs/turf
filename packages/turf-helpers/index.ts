@@ -859,7 +859,13 @@ export function convertArea(
  * //=false
  */
 export function isNumber(num: any): boolean {
-  return !isNaN(num) && num !== null && !Array.isArray(num);
+  return (
+    !isNaN(num) &&
+    num !== null &&
+    !Array.isArray(num) &&
+    typeof num !== "boolean" &&
+    !(typeof num === "string" && num.trim() === "")
+  );
 }
 
 /**
