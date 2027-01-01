@@ -33,9 +33,10 @@ function booleanParallel(
   var segments1 = lineSegment(cleanCoords(line1)).features;
   var segments2 = lineSegment(cleanCoords(line2)).features;
 
+  if (segments1.length !== segments2.length) return false;
+
   for (var i = 0; i < segments1.length; i++) {
     var segment1 = segments1[i].geometry.coordinates;
-    if (!segments2[i]) break;
     var segment2 = segments2[i].geometry.coordinates;
     if (!isParallel(segment1, segment2)) return false;
   }
