@@ -3,6 +3,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { loadJsonFileSync } from "load-json-file";
 import { along } from "@turf/along";
+import { distance } from "@turf/distance";
 import { length } from "@turf/length";
 import { lineSliceAlong } from "./index.js";
 import { Feature, LineString } from "geojson";
@@ -99,6 +100,18 @@ test("turf-line-slice-along -- start longer than line length", function (t) {
   t.throws(
     () => lineSliceAlong(line1, start, stop, options),
     "Start position is beyond line"
+  );
+  t.end();
+});
+
+test("turf-line-slice-along -- equal distances at a vertex", function (t) {
+  const [first, second] = line1.geometry.coordinates;
+  const offset = distance(first, second);
+
+  t.deepEqual(lineSliceAlong(line1, 0, 0).geometry.coordinates, [first, first]);
+  t.deepEqual(
+    lineSliceAlong(line1.geometry, offset, offset).geometry.coordinates,
+    [second, second]
   );
   t.end();
 });

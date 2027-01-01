@@ -3,6 +3,9 @@
   "version": "7.4.0",
   "description": "Useful for extracting only the part of a route between two distances.",
   "author": "Turf Authors",
+  "contributors": [
+    "saswopnil <@saswopnil>"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/Turfjs/turf/issues"
