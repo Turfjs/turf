@@ -1,4 +1,4 @@
-import { point } from "@turf/helpers";
+import { featureCollection, point } from "@turf/helpers";
 
 import test from "tape";
 import path from "path";
@@ -85,5 +85,37 @@ test("turf-distance-weight", (t) => {
   result = distanceWeight(columbusJson);
   t.equal(result[0][1], 1.6702346893742355, "default arguments");
 
+  t.end();
+});
+
+test("row standardization leaves isolated features with zero weights", (t) => {
+  const points = featureCollection([
+    point([10, 0]),
+    point([0, 0]),
+    point([1, 0]),
+    point([3, 0]),
+  ]);
+  const options = { threshold: 2, standardization: true };
+
+  t.deepEqual(
+    distanceWeight(points, options),
+    [
+      [0, 0, 0, 0],
+      [0, 0, 1, 0],
+      [0, 2 / 3, 0, 1 / 3],
+      [0, 0, 1, 0],
+    ],
+    "inverse-distance weights"
+  );
+  t.deepEqual(
+    distanceWeight(points, { ...options, binary: true }),
+    [
+      [0, 0, 0, 0],
+      [0, 0, 1, 0],
+      [0, 0.5, 0, 0.5],
+      [0, 0, 1, 0],
+    ],
+    "binary weights"
+  );
   t.end();
 });
