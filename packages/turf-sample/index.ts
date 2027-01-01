@@ -27,7 +27,8 @@ function sample<T extends GeometryObject>(
 ): FeatureCollection<T> {
   if (!fc) throw new Error("fc is required");
   if (num === null || num === undefined) throw new Error("num is required");
-  if (typeof num !== "number") throw new Error("num must be a number");
+  if (typeof num !== "number" || Number.isNaN(num))
+    throw new Error("num must be a number");
   var outFC = featureCollection(getRandomSubarray(fc.features, num));
   return outFC;
 }
@@ -36,6 +37,10 @@ function getRandomSubarray<T extends Geometry>(
   arr: Feature<T>[],
   size: number
 ) {
+  // Asking for more features than exist returns all of them. Without
+  // clamping, min goes negative and slice() drops features (or yields
+  // undefined entries), and Infinity never terminates.
+  size = Math.min(size, arr.length);
   var shuffled = arr.slice(0),
     i = arr.length,
     min = i - size,
