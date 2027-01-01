@@ -11,9 +11,6 @@
       "path": "../turf-line-intersect"
     },
     {
-      "path": "../turf-line-overlap"
-    },
-    {
       "path": "../turf-meta"
     }
   ]
