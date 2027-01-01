@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { loadJsonFileSync } from "load-json-file";
 import { writeJsonFileSync } from "write-json-file";
+import { lineSliceAlong } from "@turf/line-slice-along";
 import { truncate } from "@turf/truncate";
 import { featureEach } from "@turf/meta";
 import {
@@ -103,6 +104,33 @@ test("turf-line-chunk: Prevent input mutation", (t) => {
   const before = JSON.parse(JSON.stringify(line));
   lineChunk(line, 10);
   t.deepEqual(line, before, "input should not mutate");
+  t.end();
+});
+
+test("turf-line-chunk: chunks match slices of the whole line", (t) => {
+  // Short and long segments, with a repeated vertex
+  const line = lineString([
+    [0, 0],
+    [0.1, 0],
+    [0.1, 0],
+    [0.15, 0.05],
+    [2, 1],
+    [2.01, 1],
+    [2.02, 1.01],
+    [3, 2],
+  ]);
+  const segmentLength = 25;
+  const chunks = lineChunk(line, segmentLength);
+
+  t.equal(chunks.features.length, 17);
+  chunks.features.forEach((chunk, i) => {
+    const expected = lineSliceAlong(
+      line,
+      segmentLength * i,
+      segmentLength * (i + 1)
+    );
+    t.deepEqual(truncate(chunk), truncate(expected), `chunk ${i}`);
+  });
   t.end();
 });
 
