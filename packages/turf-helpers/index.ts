@@ -520,7 +520,7 @@ export function featureCollection<
   options: { bbox?: BBox; id?: Id } = {}
 ): FeatureCollection<G, P> {
   const fc: any = { type: "FeatureCollection" };
-  if (options.id) {
+  if (options.id === 0 || options.id) {
     fc.id = options.id;
   }
   if (options.bbox) {
