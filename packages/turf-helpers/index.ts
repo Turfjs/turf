@@ -959,10 +959,13 @@ export function validateBBox(bbox: any): void {
  * //=Error
  */
 export function validateId(id: any): void {
-  if (!id) {
+  if (id === null || id === undefined || id === "") {
     throw new Error("id is required");
   }
-  if (["string", "number"].indexOf(typeof id) === -1) {
+  if (
+    ["string", "number"].indexOf(typeof id) === -1 ||
+    (typeof id === "number" && Number.isNaN(id))
+  ) {
     throw new Error("id must be a number or a string");
   }
 }
