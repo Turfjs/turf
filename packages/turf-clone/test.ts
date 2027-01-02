@@ -268,7 +268,7 @@ test("turf-clone -- Preserve all properties -- Feature", (t) => {
   cloned["hello"] = "universe";
   cloned.properties["foo"] = "foo";
   cloned["id"] = 54321;
-  cloned["bbox"] = [30, 40, 30, 40];
+  cloned.bbox[0] = 30;
   cloned.properties.object["property"] = 2;
   cloned.properties.array[0] = 500;
   cloned.properties.number = -99;
@@ -296,11 +296,26 @@ test("turf-clone -- Preserve all properties -- FeatureCollection", (t) => {
   const cloned = clone(fc);
   cloned["hello"] = "universe";
   cloned["id"] = 54321;
-  cloned["bbox"] = [30, 40, 30, 40];
+  cloned.bbox[0] = 30;
 
   t.equal(fc.hello, "world");
   t.equal(fc.id, 12345);
   t.deepEqual(fc.bbox, [0, 20, 0, 20]);
+  t.end();
+});
+
+test("turf-clone -- nested geometry bboxes are independent", (t) => {
+  const pt = point([10, 20, 30]).geometry;
+  pt.bbox = [10, 20, 30, 10, 20, 30];
+  const collection = geometryCollection([pt]).geometry;
+  collection.bbox = [10, 20, 30, 10, 20, 30];
+
+  const copy = clone(collection);
+  t.deepEqual(copy, collection);
+  copy.bbox[0] = 0;
+  copy.geometries[0].bbox[2] = 0;
+  t.equal(collection.bbox[0], 10);
+  t.equal(pt.bbox[2], 30);
   t.end();
 });
 

@@ -52,6 +52,9 @@ function cloneFeature(geojson: any) {
       case "properties":
       case "geometry":
         return;
+      case "bbox":
+        cloned.bbox = geojson.bbox && geojson.bbox.slice();
+        return;
       default:
         cloned[key] = geojson[key];
     }
@@ -116,6 +119,9 @@ function cloneFeatureCollection(geojson: any) {
       case "type":
       case "features":
         return;
+      case "bbox":
+        cloned.bbox = geojson.bbox && geojson.bbox.slice();
+        return;
       default:
         cloned[key] = geojson[key];
     }
@@ -137,7 +143,7 @@ function cloneFeatureCollection(geojson: any) {
 function cloneGeometry(geometry: any) {
   const geom: any = { type: geometry.type };
   if (geometry.bbox) {
-    geom.bbox = geometry.bbox;
+    geom.bbox = geometry.bbox.slice();
   }
 
   if (geometry.type === "GeometryCollection") {
