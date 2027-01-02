@@ -1655,8 +1655,6 @@ function findPoint<
       break;
     case "Point":
     case "MultiPoint":
-      // @ts-expect-error: Known type conflict
-      return null;
     case "LineString":
     case "Polygon":
     case "MultiLineString":

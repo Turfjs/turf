@@ -1671,6 +1671,12 @@ test("meta -- findPoint", (t) => {
     null,
     "findPoint (default) -- nullFeature"
   );
+  t.deepEqual(meta.findPoint(pt.geometry), pt, "findPoint -- bare Point");
+  t.deepEqual(
+    meta.findPoint(multiPt.geometry, { multiFeatureIndex: -1 }),
+    point([1, 1]),
+    "findPoint -- last point of a bare MultiPoint"
+  );
   t.deepEqual(meta.findPoint(pt), point([10, 10]), "findPoint (default) -- pt");
   t.deepEqual(
     meta.findPoint(line),
